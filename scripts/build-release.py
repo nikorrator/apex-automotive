@@ -15,6 +15,7 @@ OUT = ROOT / "build"
 STAGE = OUT / "apex-release"
 BATCH = "async-images/XkNVUUx3DOPLvY7QtIjeJZ"
 FILES = {1: "hero.webp", 2: "model-one.webp", 3: "model-gt.webp", 4: "model-x.webp", 5: "technology.webp"}
+RELEASE_VERSION = os.environ.get("APEX_RELEASE_VERSION", "1.0.0").lstrip("v")
 
 
 def fetch_image(key: str) -> bytes:
@@ -55,7 +56,7 @@ def main() -> None:
             raise RuntimeError(f"В {name} осталась ссылка на Manus Storage.")
         path.write_text(text, encoding="utf-8")
     (STAGE / "README.md").write_text(
-        "# APEX — готовая статическая версия\n\n"
+        f"# APEX — готовая статическая версия {RELEASE_VERSION}\n\n"
         "Все изображения включены в архив. Запуск из папки релиза:\n\n"
         "```bash\ncd site\npython3 -m http.server 3000\n```\n\n"
         "Откройте http://localhost:3000. Можно использовать любой статический хостинг, "
@@ -64,11 +65,11 @@ def main() -> None:
         "Автомобили и показатели вымышлены. Исходники, принципы интерфейса и документация "
         "находятся в репозитории проекта.\n", encoding="utf-8"
     )
-    archive = OUT / "apex-v1.0.0.zip"
+    archive = OUT / f"apex-v{RELEASE_VERSION}.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for path in sorted(STAGE.rglob("*")):
             if path.is_file():
-                zf.write(path, Path("apex-v1.0.0") / path.relative_to(STAGE))
+                zf.write(path, Path(f"apex-v{RELEASE_VERSION}") / path.relative_to(STAGE))
     print(f"Готово: {archive}")
 
 

@@ -187,6 +187,49 @@
   prevButton?.addEventListener('click', () => moveModel(-1));
   nextButton?.addEventListener('click', () => moveModel(1));
 
+  const configPreview = $('#config-preview');
+  const configColorName = $('#config-color-name');
+  const configWheelName = $('#config-wheel-name');
+  const configSummary = $('#config-summary');
+  const swatches = $$('.swatch');
+  const wheelOptions = $$('.wheel-option');
+  let configState = { color: 'ТИТАН', wheel: 'AERO / 01' };
+
+  const setPressed = (items, active) => items.forEach((item) => {
+    item.classList.toggle('is-active', item === active);
+    item.setAttribute('aria-pressed', String(item === active));
+  });
+
+  const renderConfiguration = () => {
+    setText(configColorName, configState.color);
+    setText(configWheelName, configState.wheel);
+    setText(configSummary, `${configState.color} · ${configState.wheel}`);
+  };
+
+  swatches.forEach((swatch) => {
+    swatch.addEventListener('click', () => {
+      if (!configPreview) return;
+      configPreview.style.setProperty('--car-color', swatch.dataset.color || '#d8dde0');
+      configPreview.style.setProperty('--car-shadow', swatch.dataset.shadow || '#657077');
+      configState.color = swatch.dataset.colorName || 'ТИТАН';
+      setPressed(swatches, swatch);
+      renderConfiguration();
+    });
+  });
+
+  wheelOptions.forEach((option) => {
+    option.addEventListener('click', () => {
+      const wheel = option.dataset.wheel;
+      if (!configPreview || !wheel) return;
+      configPreview.dataset.wheel = wheel;
+      configState.wheel = option.textContent.trim();
+      setPressed(wheelOptions, option);
+      renderConfiguration();
+    });
+  });
+
+  renderConfiguration();
+
   // Синхронизирует уже заполненный HTML с данными и оставляет ONE безопасным fallback.
   renderModel(models[currentKey] ? currentKey : modelKeys[0]);
 })();
