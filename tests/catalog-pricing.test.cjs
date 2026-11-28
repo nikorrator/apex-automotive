@@ -1,0 +1,33 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const context = { window: {} };
+vm.runInNewContext(fs.readFileSync('site/catalog.js', 'utf8'), context, { filename: 'site/catalog.js' });
+vm.runInNewContext(fs.readFileSync('site/pricing.js', 'utf8'), context, { filename: 'site/pricing.js' });
+const catalog = context.window.APEX_CATALOG;
+const pricing = context.window.APEX_PRICING;
+const base = {
+  colorId: 'titan', wheelKey: 'a', interiorKey: 'obsidian', packageKey: 'signature', roofKey: 'standard',
+  size: '21', caliperValue: '#c9f34a', detailKey: 'signature', tech: ['lighting']
+};
+
+assert.equal(catalog.checkCompatibility(base).valid, true);
+assert.equal(catalog.checkCompatibility({ ...base, size: '22', packageKey: 'urban' }).valid, false);
+assert.equal(catalog.checkCompatibility({ ...base, wheelKey: 'c' }).valid, false);
+assert.equal(catalog.checkCompatibility({ ...base, tech: ['lighting', 'track'] }).valid, false);
+assert.equal(catalog.checkCompatibility({ ...base, packageKey: 'track', tech: ['lighting', 'parking'] }).valid, false);
+assert.equal(catalog.checkCompatibility({ ...base, roofKey: 'panoramic', detailKey: 'smoked' }).valid, false);
+
+const first = pricing.calculatePrice(base);
+assert.equal(first.available, true);
+assert.equal(first.demo, true);
+assert.equal(Number.isSafeInteger(first.totalCents), true);
+assert.equal(first.totalCents, 10000000);
+const upgraded = pricing.calculatePrice({ ...base, colorId: 'signal', wheelKey: 'b', interiorKey: 'carbon', packageKey: 'track', tech: ['lighting', 'audio', 'track'] });
+assert.equal(upgraded.available, true);
+assert.ok(upgraded.totalCents > first.totalCents);
+assert.match(pricing.formatPrice(upgraded.totalCents), /€/);
+assert.equal(pricing.calculatePrice({ ...base, colorId: 'missing' }).available, false);
+
+console.log('catalog/pricing tests: PASS');

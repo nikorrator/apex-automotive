@@ -193,6 +193,8 @@
   const configSummary = $('#config-summary');
   const configSummaryList = $('#config-summary-list');
   const configStatus = $('#config-status');
+  const configPriceTotal = $('#config-price-total');
+  const configPriceNote = $('#config-price-note');
   const swatches = $$('.swatch');
   const wheelOptions = $$('.wheel-option');
   const interiors = $$('.option-pill[data-interior]');
@@ -205,6 +207,8 @@
   const defaultConfig = { schemaVersion: 2, modelId: 'one', trimId: 'signature', colorId: 'titan', color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', wheel: 'AERO / 01', wheelKey: 'a', interior: 'OBSIDIAN', interiorKey: 'obsidian', interiorColor: '#172321', package: 'SIGNATURE', packageKey: 'signature', roof: 'STANDARD', roofKey: 'standard', size: '21', caliper: 'LIME CALIPERS', caliperValue: '#c9f34a', detail: 'SIGNATURE LIGHT', detailKey: 'signature', tech: ['lighting'] };
   let configState = { ...defaultConfig };
   const configApi = window.APEX_CONFIG_API;
+  const catalogApi = window.APEX_CATALOG;
+  const pricingApi = window.APEX_PRICING;
   let configurationRevision = 0;
 
   const setPressed = (items, active) => items.forEach((item) => {
@@ -216,6 +220,15 @@
     if (active) setPressed(items, active);
   };
   const setStatus = (message) => setText(configStatus, message);
+  const commitConfiguration = (nextState, changedPath) => {
+    const normalized = configApi?.normalizeConfig(nextState, defaultConfig);
+    if (!normalized) { setStatus('Изменение отклонено: значение отсутствует в каталоге.'); return false; }
+    const compatibility = catalogApi?.checkCompatibility(normalized);
+    if (compatibility && !compatibility.valid) { setStatus(compatibility.errors[0].message); return false; }
+    configState = normalized;
+    renderConfiguration({ changedPaths: [changedPath] });
+    return true;
+  };
   const persistConfig = () => {
     try { localStorage.setItem('apex-config-v12', JSON.stringify(configState)); } catch (error) { /* Storage may be unavailable in privacy mode. */ }
   };
@@ -240,6 +253,11 @@
       setStatus('Некорректные данные конфигурации отклонены. Восстановлены значения по умолчанию.');
     } else {
       configState = normalized;
+    }
+    const compatibility = catalogApi?.checkCompatibility(configState);
+    if (compatibility && !compatibility.valid) {
+      configState = { ...defaultConfig };
+      setStatus(`Конфигурация восстановлена: ${compatibility.errors[0].message}`);
     }
     const actualChangedPaths = changedPaths.length ? [...changedPaths] : Object.keys(configState).filter((key) => {
       const before = previousConfiguration[key];
@@ -269,6 +287,9 @@
     setText($('#config-tech-badge'), configState.tech.includes('lighting') ? 'SIGNATURE LIGHTING' : 'APEX / CUSTOM');
     setText($('#config-tech-count'), String(configState.tech.length));
     setText(configSummary, `${configState.color} · ${configState.package}`);
+    const price = pricingApi?.calculatePrice(configState);
+    if (configPriceTotal) setText(configPriceTotal, price?.available ? pricingApi.formatPrice(price.totalCents, price.currency) : 'НЕДОСТУПНО');
+    if (configPriceNote) setText(configPriceNote, price?.demo ? 'Учебные значения, не оферта' : 'Стоимость не подтверждена');
     if (configSummaryList) {
       configSummaryList.replaceChildren(...[
         `${configState.wheel} / ${configState.size}″`,
@@ -291,40 +312,33 @@
   };
 
   swatches.forEach((swatch) => swatch.addEventListener('click', () => {
-    configState = { ...configState, color: swatch.dataset.colorName || defaultConfig.color, colorValue: swatch.dataset.color || defaultConfig.colorValue, shadow: swatch.dataset.shadow || defaultConfig.shadow };
-    setPressed(swatches, swatch); renderConfiguration();
+    const colorId = Object.entries(configApi.CATALOG.colors).find(([, value]) => value.colorValue === swatch.dataset.color)?.[0];
+    if (commitConfiguration({ ...configState, colorId, color: swatch.dataset.colorName, colorValue: swatch.dataset.color, shadow: swatch.dataset.shadow }, 'colorId')) setPressed(swatches, swatch);
   }));
   wheelOptions.forEach((option) => option.addEventListener('click', () => {
-    configState = { ...configState, wheelKey: option.dataset.wheel || 'a', wheel: option.dataset.wheelName || option.textContent.trim() };
-    setPressed(wheelOptions, option); renderConfiguration();
+    if (commitConfiguration({ ...configState, wheelKey: option.dataset.wheel || 'a', wheel: option.dataset.wheelName || option.textContent.trim() }, 'wheelKey')) setPressed(wheelOptions, option);
   }));
   interiors.forEach((option) => option.addEventListener('click', () => {
-    configState = { ...configState, interiorKey: option.dataset.interior, interior: option.dataset.interiorName, interiorColor: option.dataset.interiorColor };
-    setPressed(interiors, option); renderConfiguration();
+    if (commitConfiguration({ ...configState, interiorKey: option.dataset.interior, interior: option.dataset.interiorName, interiorColor: option.dataset.interiorColor }, 'interiorKey')) setPressed(interiors, option);
   }));
   packages.forEach((option) => option.addEventListener('click', () => {
-    configState = { ...configState, packageKey: option.dataset.package, package: option.dataset.packageName };
-    setPressed(packages, option); renderConfiguration();
+    if (commitConfiguration({ ...configState, packageKey: option.dataset.package, package: option.dataset.packageName, trimId: option.dataset.package }, 'packageKey')) setPressed(packages, option);
   }));
   roofs.forEach((option) => option.addEventListener('click', () => {
-    configState = { ...configState, roofKey: option.dataset.roof, roof: option.dataset.roofName };
-    setPressed(roofs, option); renderConfiguration();
+    if (commitConfiguration({ ...configState, roofKey: option.dataset.roof, roof: option.dataset.roofName }, 'roofKey')) setPressed(roofs, option);
   }));
   sizes.forEach((option) => option.addEventListener('click', () => {
-    configState = { ...configState, size: option.dataset.size || '21' };
-    setPressed(sizes, option); renderConfiguration();
+    if (commitConfiguration({ ...configState, size: option.dataset.size || '21' }, 'size')) setPressed(sizes, option);
   }));
   calipers.forEach((option) => option.addEventListener('click', () => {
-    configState = { ...configState, caliper: option.dataset.caliperName, caliperValue: option.dataset.caliper };
-    setPressed(calipers, option); renderConfiguration();
+    if (commitConfiguration({ ...configState, caliper: option.dataset.caliperName, caliperValue: option.dataset.caliper }, 'caliperValue')) setPressed(calipers, option);
   }));
   details.forEach((option) => option.addEventListener('click', () => {
-    configState = { ...configState, detailKey: option.dataset.detail, detail: option.dataset.detailName };
-    setPressed(details, option); renderConfiguration();
+    if (commitConfiguration({ ...configState, detailKey: option.dataset.detail, detail: option.dataset.detailName }, 'detailKey')) setPressed(details, option);
   }));
   techInputs.forEach((input) => input.addEventListener('change', () => {
-    configState.tech = techInputs.filter((item) => item.checked).map((item) => item.dataset.tech);
-    renderConfiguration();
+    const nextTech = techInputs.filter((item) => item.checked).map((item) => item.dataset.tech);
+    if (!commitConfiguration({ ...configState, tech: nextTech }, 'tech')) input.checked = !input.checked;
   }));
   $('#config-reset')?.addEventListener('click', () => {
     configState = { ...defaultConfig };

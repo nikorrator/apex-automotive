@@ -1,0 +1,55 @@
+(() => {
+  'use strict';
+
+  const catalog = {
+    model: { id: 'one', name: 'APEX ONE', basePriceCents: 10000000, priceMode: 'demo' },
+    colors: {
+      titan: { color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', priceCents: 0 },
+      graphite: { color: 'ГРАФИТ', colorValue: '#152020', shadow: '#050909', priceCents: 65000 },
+      moss: { color: 'МОРСКОЙ МХ', colorValue: '#536d63', shadow: '#192c27', priceCents: 85000 },
+      signal: { color: 'СИГНАЛ', colorValue: '#c9f34a', shadow: '#718c1e', priceCents: 120000 }
+    },
+    wheels: {
+      a: { name: 'AERO / 01', priceCents: 0 }, b: { name: 'VECTOR / 02', priceCents: 180000 }, c: { name: 'CORE / 03', priceCents: 260000 }
+    },
+    interiors: {
+      obsidian: { name: 'OBSIDIAN', color: '#172321', priceCents: 0 }, arctic: { name: 'ARCTIC', color: '#dfe9e0', priceCents: 90000 },
+      terra: { name: 'TERRA', color: '#6d4937', priceCents: 110000 }, carbon: { name: 'CARBON', color: '#252b2a', priceCents: 180000 }
+    },
+    packages: {
+      signature: { name: 'SIGNATURE', priceCents: 0 }, urban: { name: 'URBAN', priceCents: 220000 },
+      track: { name: 'TRACK', priceCents: 480000 }, night: { name: 'NIGHT', priceCents: 300000 }
+    },
+    roofs: { standard: { name: 'STANDARD', priceCents: 0 }, panoramic: { name: 'PANORAMIC', priceCents: 160000 } },
+    details: {
+      signature: { name: 'SIGNATURE LIGHT', priceCents: 0 }, stealth: { name: 'STEALTH LIGHT', priceCents: 70000 },
+      clear: { name: 'CLEAR GLASS', priceCents: 0 }, smoked: { name: 'SMOKED GLASS', priceCents: 50000 },
+      'body-mirror': { name: 'BODY MIRRORS', priceCents: 0 }, 'carbon-mirror': { name: 'CARBON MIRRORS', priceCents: 140000 }
+    },
+    calipers: {
+      '#c9f34a': { name: 'LIME CALIPERS', priceCents: 0 }, '#ed6b55': { name: 'RED CALIPERS', priceCents: 45000 },
+      '#e7ede8': { name: 'ICE CALIPERS', priceCents: 45000 }, '#a7783d': { name: 'BRONZE CALIPERS', priceCents: 65000 }
+    },
+    sizes: { '20': { priceCents: -80000 }, '21': { priceCents: 0 }, '22': { priceCents: 220000 } },
+    tech: {
+      lighting: { name: 'SIGNATURE LIGHTING', priceCents: 0 }, hud: { name: 'PROJECTION HUD', priceCents: 95000 },
+      audio: { name: 'APEX AUDIO', priceCents: 125000 }, parking: { name: 'SMART PARKING', priceCents: 70000 },
+      track: { name: 'TRACK MODE', priceCents: 150000 }, range: { name: 'RANGE MODE', priceCents: 80000 }
+    }
+  };
+
+  const compatibilityRules = [
+    { id: 'size-22-package', when: (c) => c.size === '22' && !['signature', 'track'].includes(c.packageKey), message: 'Размер 22″ доступен только для пакетов SIGNATURE и TRACK.' },
+    { id: 'wheel-core-size', when: (c) => c.wheelKey === 'c' && c.size !== '22', message: 'Диски CORE / 03 требуют размер 22″.' },
+    { id: 'track-mode-package', when: (c) => c.tech.includes('track') && c.packageKey !== 'track', message: 'TRACK MODE доступен только с пакетом TRACK.' },
+    { id: 'parking-track-conflict', when: (c) => c.tech.includes('parking') && c.packageKey === 'track', message: 'SMART PARKING несовместим с пакетом TRACK.' },
+    { id: 'smoked-panoramic', when: (c) => c.detailKey === 'smoked' && c.roofKey === 'panoramic', message: 'SMOKED GLASS несовместим с панорамной крышей.' }
+  ];
+
+  const checkCompatibility = (configuration) => {
+    const errors = compatibilityRules.filter((rule) => rule.when(configuration)).map((rule) => ({ id: rule.id, message: rule.message }));
+    return { valid: errors.length === 0, errors };
+  };
+
+  window.APEX_CATALOG = Object.freeze({ catalog, compatibilityRules, checkCompatibility });
+})();

@@ -199,3 +199,12 @@ tar -czf apex-site.tar.gz -C site .
 ```bash
 node tests/configuration.test.cjs
 ```
+
+
+Каталог, правила совместимости и учебный расчёт стоимости описаны в [docs/STAGE-REPORT-CATALOG-PRICING-RU.md](docs/STAGE-REPORT-CATALOG-PRICING-RU.md). Текущая сумма всегда помечена как демонстрационная: реальные коммерческие цены в проект не внесены.
+
+Дополнительная проверка Stage 2:
+
+```bash
+node tests/catalog-pricing.test.cjs
+```
