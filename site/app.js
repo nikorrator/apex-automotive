@@ -10,7 +10,7 @@
       accel: '3,2 с',
       range: '510 км',
       power: '420 кВт',
-      image: '/manus-storage/async-images/XkNVUUx3DOPLvY7QtIjeJZ/image-2.webp',
+      image: 'assets/model-one.webp',
       alt: 'Концепт-кар APEX ONE'
     },
     gt: {
@@ -21,7 +21,7 @@
       accel: '2,9 с',
       range: '620 км',
       power: '560 кВт',
-      image: '/manus-storage/async-images/XkNVUUx3DOPLvY7QtIjeJZ/image-3.webp',
+      image: 'assets/model-gt.webp',
       alt: 'Концепт-кар APEX GT'
     },
     x: {
@@ -32,7 +32,7 @@
       accel: '3,8 с',
       range: '540 км',
       power: '390 кВт',
-      image: '/manus-storage/async-images/XkNVUUx3DOPLvY7QtIjeJZ/image-4.webp',
+      image: 'assets/model-x.webp',
       alt: 'Концепт-кар APEX X'
     }
   };
