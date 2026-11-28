@@ -12,6 +12,13 @@
   const status = document.querySelector('#showroom-status');
   const cameraLabel = document.querySelector('#showroom-camera-label');
   const meter = document.querySelector('#showroom-meter-fill');
+  const qualitySelect = document.querySelector('#showroom-quality-select');
+  const debugPanel = document.querySelector('#showroom-debug');
+  const debugFields = {
+    fps: document.querySelector('#showroom-debug-fps'), frame: document.querySelector('#showroom-debug-frame'),
+    calls: document.querySelector('#showroom-debug-calls'), triangles: document.querySelector('#showroom-debug-triangles'),
+    pixelRatio: document.querySelector('#showroom-debug-pixel-ratio'), quality: document.querySelector('#showroom-debug-quality')
+  };
   let activeScene = 'daylight';
   let renderer;
   let animationFrame;
@@ -31,13 +38,21 @@
   let configuredAccent = null;
   let configuredInterior = null;
   let configuredLighting = true;
+  let grid;
+  let debugFrames = 0;
+  let debugWindowStart = performance.now();
+  let debugLastFrame = 0;
+  const debugEnabled = new URLSearchParams(window.location.search).get('debug') === '1';
   // Future production asset: place the optimized APEX ONE GLB at this path and
   // connect GLTFLoader here without changing the scene, camera or fallback API.
   const optimizedModelUrl = 'assets/apex-one.glb';
-  const quality = {
-    pixelRatio: Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency || 4) <= 4 ? 1.25 : 1.65),
-    antialias: (navigator.hardwareConcurrency || 4) > 2
+  const qualityProfiles = {
+    low: { pixelRatio: 1, antialias: false, exposure: 0.95, grid: false },
+    medium: { pixelRatio: Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency || 4) <= 4 ? 1.25 : 1.65), antialias: (navigator.hardwareConcurrency || 4) > 2, exposure: 1.05, grid: true },
+    ultra: { pixelRatio: Math.min(window.devicePixelRatio || 1, 2), antialias: true, exposure: 1.12, grid: true }
   };
+  let qualityPreset = qualitySelect?.value || 'medium';
+  let quality = { ...qualityProfiles[qualityPreset] };
 
   const scenes = {
     daylight: { label: 'DAYLIGHT / 01', camera: 'EXTERIOR / 01', background: 0x14211f, fog: 0x14211f, key: 0xd8f2e4, fill: 0xc9f34a, accent: 0xc9f34a, cameraPosition: [5.4, 2.5, 7.8], rotation: 0.04, meter: '33%' },
@@ -55,6 +70,35 @@
     promise,
     new Promise((_, reject) => setTimeout(() => reject(new Error('3D CDN timeout')), milliseconds))
   ]);
+
+  const updateDebug = () => {
+    if (!debugEnabled || !renderer) return;
+    debugFrames += 1;
+    const now = performance.now();
+    if (now - debugWindowStart < 500) return;
+    const fps = (debugFrames * 1000) / (now - debugWindowStart);
+    const frameTime = debugFrames ? (now - debugWindowStart) / debugFrames : 0;
+    if (debugFields.fps) debugFields.fps.textContent = fps.toFixed(1);
+    if (debugFields.frame) debugFields.frame.textContent = `${frameTime.toFixed(1)} ms`;
+    if (debugFields.calls) debugFields.calls.textContent = String(renderer.info.render.calls);
+    if (debugFields.triangles) debugFields.triangles.textContent = String(renderer.info.render.triangles);
+    if (debugFields.pixelRatio) debugFields.pixelRatio.textContent = renderer.getPixelRatio().toFixed(2);
+    if (debugFields.quality) debugFields.quality.textContent = qualityPreset.toUpperCase();
+    debugFrames = 0;
+    debugWindowStart = now;
+  };
+  const applyQualityPreset = (preset) => {
+    if (!qualityProfiles[preset]) return;
+    qualityPreset = preset;
+    quality = { ...qualityProfiles[preset] };
+    if (renderer) {
+      renderer.setPixelRatio(quality.pixelRatio);
+      renderer.toneMappingExposure = quality.exposure;
+    }
+    if (grid) grid.visible = quality.grid;
+    if (debugFields.quality) debugFields.quality.textContent = qualityPreset.toUpperCase();
+    if (status) status.textContent = `QUALITY ${qualityPreset.toUpperCase()} / ADAPTIVE RENDER`;
+  };
 
   const createCar = (THREE) => {
     const group = new THREE.Group();
@@ -237,16 +281,17 @@
       renderer.setPixelRatio(quality.pixelRatio);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = quality.exposure;
 
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x0a1110, roughness: 0.92, metalness: 0.1 }));
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = 0.05;
       scene.add(floor);
-      const grid = new THREE.GridHelper(30, 30, 0x33483f, 0x17261f);
+      grid = new THREE.GridHelper(30, 30, 0x33483f, 0x17261f);
       grid.position.y = 0.06;
       grid.material.transparent = true;
       grid.material.opacity = 0.36;
+      grid.visible = quality.grid;
       scene.add(grid);
 
       const ambient = new THREE.HemisphereLight(0xb8d4c3, 0x07100f, 1.5);
@@ -314,6 +359,7 @@
         const elapsed = clock.getElapsedTime();
         headlamps.forEach((lamp, index) => { lamp.position.y = 1.28 + Math.sin(elapsed * 2 + index) * 0.008; });
         renderer.render(scene, camera);
+        updateDebug();
         animationFrame = requestAnimationFrame(render);
       };
       startRenderLoop = () => {
@@ -330,6 +376,8 @@
   sceneButtons.forEach((button) => button.addEventListener('click', () => {
     if (root.dataset.showroomState !== 'ready') setFallback(`${button.textContent.trim()} / 2D FALLBACK`);
   }));
+  if (debugPanel) debugPanel.hidden = !debugEnabled;
+  qualitySelect?.addEventListener('change', () => applyQualityPreset(qualitySelect.value));
   window.addEventListener('apex:configuration-change', (event) => {
     const configuration = event.detail?.configuration || event.detail;
     if (renderer && scene) applyConfiguration(null, configuration);

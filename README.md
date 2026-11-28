@@ -223,3 +223,8 @@ node tests/configuration-storage.test.cjs
 
 
 Validator и pricing теперь используют единый schema/catalog source без дублирования option metadata. Отчёт: [docs/STAGE-REPORT-CATALOG-UNIFICATION-RU.md](docs/STAGE-REPORT-CATALOG-UNIFICATION-RU.md).
+
+
+## Quality profiles и runtime diagnostics
+
+Профиль качества выбирается в панели showroom: `LOW / STABLE`, `MEDIUM / ADAPTIVE` (default) и `ULTRA / DETAIL`. Переключение фактически меняет pixel ratio, tone-mapping exposure и дополнительную grid-геометрию. Antialias выбирается только при создании WebGLRenderer и не заявляется как live-переключаемая настройка. Для диагностики добавьте `?debug=1` к URL: появится панель с FPS, frame time, draw calls, triangles, pixel ratio и текущим профилем. Подробный отчёт этапа: [docs/STAGE-REPORT-QUALITY-DIAGNOSTICS-RU.md](docs/STAGE-REPORT-QUALITY-DIAGNOSTICS-RU.md).
