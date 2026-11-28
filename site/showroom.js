@@ -24,6 +24,8 @@
   let gsap;
   let ScrollTrigger;
   let pageVisible = !document.hidden;
+  let inViewport = false;
+  let booted = false;
   let startRenderLoop;
   let configuredPaint = null;
   let configuredAccent = null;
@@ -305,14 +307,17 @@
 
       const clock = new THREE.Clock();
       const render = () => {
-        if (!pageVisible) return;
+        if (!pageVisible || !inViewport) {
+          animationFrame = null;
+          return;
+        }
         const elapsed = clock.getElapsedTime();
         headlamps.forEach((lamp, index) => { lamp.position.y = 1.28 + Math.sin(elapsed * 2 + index) * 0.008; });
         renderer.render(scene, camera);
         animationFrame = requestAnimationFrame(render);
       };
       startRenderLoop = () => {
-        if (!animationFrame && pageVisible) render();
+        if (!animationFrame && pageVisible && inViewport) render();
       };
       render();
     } catch (error) {
@@ -336,5 +341,23 @@
       animationFrame = null;
     }
   });
-  start();
+  const boot = () => {
+    if (booted) return;
+    booted = true;
+    start();
+  };
+  if (reducedMotion || location.hash === '#showroom' || !('IntersectionObserver' in window)) {
+    inViewport = true;
+    boot();
+  } else {
+    const viewportObserver = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      inViewport = Boolean(entry?.isIntersecting);
+      if (inViewport) {
+        boot();
+        startRenderLoop?.();
+      }
+    }, { rootMargin: '320px 0px' });
+    viewportObserver.observe(root);
+  }
 })();
