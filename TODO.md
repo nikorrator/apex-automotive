@@ -14,3 +14,4 @@
 - [x] Автономные изображения в `site/assets/` и документация профессионального 3D-фундамента на базе Vite, TypeScript и Three.js.
 - [x] Digital Garage v2.0.0: Three.js procedural APEX ONE, GSAP + ScrollTrigger, сцены DAYLIGHT / NIGHT DRIVE / TRACK, camera rig, quality-профиль, GLB-ready слот и встроенный 2D/SVG fallback.
 - [x] Resilience polish: timeout CDN, пауза render loop в скрытой вкладке, обработка потери WebGL-контекста и aria-live статусы showroom.
+- [x] 3D personalization bridge: синхронизация цвета кузова, интерьера, акцентов и lighting из конфигуратора, optional GLTFLoader для `assets/apex-one.glb` и лёгкий cinematic post-processing overlay.

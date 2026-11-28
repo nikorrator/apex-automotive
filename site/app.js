@@ -256,6 +256,9 @@
     setText(configSummary, `${configState.color} · ${configState.package}`);
     if (configSummaryList) configSummaryList.innerHTML = `<span>${configState.wheel} / ${configState.size}″</span><span>${configState.interior} · ${configState.roof}</span><span>${configState.caliper}</span><span>${configState.detail}</span>`;
     if (save) persistConfig();
+    const configuration = { ...configState, tech: [...configState.tech] };
+    window.__APEX_CONFIGURATION__ = configuration;
+    window.dispatchEvent(new CustomEvent('apex:configuration-change', { detail: configuration }));
   };
 
   swatches.forEach((swatch) => swatch.addEventListener('click', () => {

@@ -25,6 +25,10 @@
   let ScrollTrigger;
   let pageVisible = !document.hidden;
   let startRenderLoop;
+  let configuredPaint = null;
+  let configuredAccent = null;
+  let configuredInterior = null;
+  let configuredLighting = true;
   // Future production asset: place the optimized APEX ONE GLB at this path and
   // connect GLTFLoader here without changing the scene, camera or fallback API.
   const optimizedModelUrl = 'assets/apex-one.glb';
@@ -57,6 +61,7 @@
     const dark = new THREE.MeshStandardMaterial({ color: 0x081010, metalness: 0.55, roughness: 0.28 });
     const tire = new THREE.MeshStandardMaterial({ color: 0x050909, metalness: 0.05, roughness: 0.92 });
     const rim = new THREE.MeshStandardMaterial({ color: 0xc1cec7, metalness: 0.88, roughness: 0.2 });
+    const interior = new THREE.MeshStandardMaterial({ color: 0x172321, metalness: 0.18, roughness: 0.5 });
     const light = new THREE.MeshStandardMaterial({ color: 0xc9f34a, emissive: 0xc9f34a, emissiveIntensity: 3.8 });
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.7, 1.75), paint);
@@ -78,6 +83,13 @@
     const belt = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.08, 1.78), dark);
     belt.position.set(-0.08, 1.43, 0);
     group.add(belt);
+
+    const interiorDeck = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 1.25), interior);
+    interiorDeck.position.set(-0.25, 1.43, 0);
+    group.add(interiorDeck);
+    const interiorConsole = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.42), interior);
+    interiorConsole.position.set(0.28, 1.58, 0);
+    group.add(interiorConsole);
 
     const splitter = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.08, 1.9), dark);
     splitter.position.set(0, 0.72, 0);
@@ -108,8 +120,52 @@
 
     group.userData.paint = paint;
     group.userData.glass = glass;
+    group.userData.interior = interior;
     group.userData.light = light;
     return group;
+  };
+
+  const applyConfiguration = (THREE, configuration) => {
+    if (!car || !configuration) return;
+    configuredPaint = configuration.colorValue || null;
+    configuredAccent = configuration.caliperValue || null;
+    configuredInterior = configuration.interiorColor || null;
+    configuredLighting = configuration.tech?.includes('lighting') !== false;
+    if (configuredPaint) car.userData.paint.color.set(configuredPaint);
+    if (configuredAccent) car.userData.light.color.set(configuredAccent);
+    if (configuredInterior && car.userData.interior) car.userData.interior.color.set(configuredInterior);
+    car.userData.light.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35;
+    headlamps.forEach((lamp) => { lamp.material.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35; });
+  };
+
+  const loadOptimizedModel = async () => {
+    const response = await fetch(optimizedModelUrl, { method: 'HEAD', cache: 'no-store' });
+    if (!response.ok) return null;
+    const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js');
+    return new Promise((resolve, reject) => {
+      const loader = new GLTFLoader();
+      loader.load(optimizedModelUrl, (gltf) => resolve(gltf.scene), undefined, reject);
+    });
+  };
+
+  const adoptOptimizedModel = (THREE, model) => {
+    model.position.y = 0.08;
+    model.scale.setScalar(1);
+    const meshes = [];
+    model.traverse((node) => {
+      if (!node.isMesh) return;
+      node.castShadow = true;
+      node.receiveShadow = true;
+      meshes.push(node);
+    });
+    const paintMesh = meshes.find((mesh) => /body|paint|exterior/i.test(mesh.name)) || meshes[0];
+    const interiorMesh = meshes.find((mesh) => /interior|seat|dashboard/i.test(mesh.name));
+    const lightMesh = meshes.find((mesh) => /light|lamp|led/i.test(mesh.name));
+    model.userData.paint = paintMesh?.material?.color ? paintMesh.material : new THREE.MeshPhysicalMaterial({ color: 0xd8dde0, metalness: 0.72, roughness: 0.22, clearcoat: 1 });
+    model.userData.interior = interiorMesh?.material?.color ? interiorMesh.material : null;
+    model.userData.light = lightMesh?.material?.color ? lightMesh.material : model.userData.paint;
+    model.userData.optimizedModelUrl = optimizedModelUrl;
+    return model;
   };
 
   const applyProfile = (THREE, profile, immediate = false) => {
@@ -125,11 +181,11 @@
       light.color.set(index === 0 ? profile.key : profile.fill);
       animate(light, { intensity: index === 0 ? (activeScene === 'night' ? 2.1 : 4.4) : 2.2 });
     });
-    car.userData.paint.color.set(profile.accent === 0xc9f34a ? 0xd8dde0 : profile.accent);
-    car.userData.light.color.set(profile.accent);
-    car.userData.light.emissive.set(profile.accent);
-    car.userData.light.emissiveIntensity = activeScene === 'night' ? 7 : 3.8;
-    headlamps.forEach((lamp) => { lamp.material.emissiveIntensity = activeScene === 'night' ? 8 : 3.8; });
+    car.userData.paint.color.set(configuredPaint || (profile.accent === 0xc9f34a ? 0xd8dde0 : profile.accent));
+    car.userData.light.color.set(configuredAccent || profile.accent);
+    car.userData.light.emissive.set(configuredAccent || profile.accent);
+    car.userData.light.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 7 : 3.8) : 0.35;
+    headlamps.forEach((lamp) => { lamp.material.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35; });
     if (meter) meter.style.width = profile.meter;
     if (sceneLabel) sceneLabel.textContent = profile.label;
     if (cameraLabel) cameraLabel.textContent = profile.camera;
@@ -219,6 +275,20 @@
       root.dataset.showroomState = 'ready';
       if (status) status.textContent = 'WEBGL ONLINE / 60 FPS TARGET';
       setScene(THREE, 'daylight');
+      applyConfiguration(THREE, window.__APEX_CONFIGURATION__);
+
+      loadOptimizedModel().then((optimizedModel) => {
+        if (!optimizedModel || !scene || !car) return;
+        scene.remove(car);
+        wheelMeshes = [];
+        headlamps = [];
+        car = adoptOptimizedModel(THREE, optimizedModel);
+        scene.add(car);
+        applyConfiguration(THREE, window.__APEX_CONFIGURATION__);
+        if (status) status.textContent = 'GLB ONLINE / ADAPTIVE RENDER';
+      }).catch(() => {
+        // The procedural prototype remains the intentional default until a GLB is supplied.
+      });
 
       sceneButtons.forEach((button) => button.addEventListener('click', () => setScene(THREE, button.dataset.scene)));
       const updateScroll = (progress) => {
@@ -255,6 +325,9 @@
   sceneButtons.forEach((button) => button.addEventListener('click', () => {
     if (root.dataset.showroomState !== 'ready') setFallback(`${button.textContent.trim()} / 2D FALLBACK`);
   }));
+  window.addEventListener('apex:configuration-change', (event) => {
+    if (renderer && scene) applyConfiguration(null, event.detail);
+  });
   document.addEventListener('visibilitychange', () => {
     pageVisible = !document.hidden;
     if (pageVisible && root.dataset.showroomState === 'ready' && !animationFrame) startRenderLoop?.();
