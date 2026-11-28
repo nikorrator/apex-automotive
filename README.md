@@ -1,6 +1,10 @@
-# APEX
+# APEX — automotive digital showroom
 
 APEX — статический интерактивный сайт о трёх вымышленных электрических концептах: **APEX ONE**, **APEX GT** и **APEX X**. Проект показывает модели в визуальном интерфейсе с переключением карточек, real-time системой персонализации APEX ONE, эффектами перехода и адаптацией к настройкам доступности браузера. Репозиторий запускается локально без Node, npm и сторонних зависимостей.
+
+[![GitHub Release](https://img.shields.io/github/v/release/nikorrator/apex-automotive?display_name=tag)](https://github.com/nikorrator/apex-automotive/releases) [![Static Site](https://img.shields.io/badge/type-static%20site-172321)](https://github.com/nikorrator/apex-automotive)
+
+> Быстрый старт: установите Python 3, скачайте репозиторий и запустите `start.bat` в Windows, `start.command` в macOS или `./start.sh` в Linux. Подробная инструкция находится в [INSTALL.md](INSTALL.md).
 
 > Это концептуальный сайт, а не каталог реальных автомобилей и не настоящий конфигуратор. Все технические характеристики, цифры и описания вымышлены и предназначены только для демонстрации интерфейса.
 
@@ -21,6 +25,7 @@ APEX — статический интерактивный сайт о трёх 
 ```text
 .
 ├── README.md
+├── INSTALL.md
 ├── docs/
 │   └── ARCHITECTURE.md
 ├── scripts/
@@ -47,6 +52,7 @@ APEX — статический интерактивный сайт о трёх 
 | `site/index.html` | Точка входа, контент страницы, элементы выбора моделей и области характеристик. |
 | `site/styles.css` | Цветовая система, компоновка, адаптивность, состояния интерфейса и анимации. |
 | `site/app.js` | Данные моделей, выбор активной модели, синхронизация текста/изображения и обработка взаимодействий. |
+| `site/showroom.js` | Three.js/GSAP/ScrollTrigger, 3D-сцены, GLB-ready pipeline и SVG fallback. |
 | `site/assets/apex-mark.svg` | Локальный векторный знак APEX. |
 | `site/manus-routes.json` | Описание маршрутов Manus в варианте проекта, где этот файл используется. |
 | `docs/ARCHITECTURE.md` | Подробное описание архитектуры и ограничений. |
@@ -181,4 +187,4 @@ tar -czf apex-site.tar.gz -C site .
 
 ## GitHub и релиз
 
-Исходники находятся в отдельном GitHub-репозитории. Релиз `v2.0.0` добавляет Three.js-шоурум, GSAP/ScrollTrigger, три сцены, процедурный GLB-ready фундамент, SVG fallback и локальный запуск одним действием. Предыдущий релиз [v1.2.1](https://github.com/nikorrator/apex-automotive/releases/tag/v1.2.1) добавил автономные локальные изображения поверх полной системы персонализации APEX ONE. Предыдущая функциональная версия доступна в [v1.2.0](https://github.com/nikorrator/apex-automotive/releases/tag/v1.2.0).
+Исходники находятся в публичном [GitHub-репозитории](https://github.com/nikorrator/apex-automotive). Актуальный релиз — [v2.1.1](https://github.com/nikorrator/apex-automotive/releases/tag/v2.1.1); он включает 3D-шоурум, синхронизацию конфигуратора, quality-preserving оптимизацию и автономный ZIP-архив. Предыдущие версии доступны на странице [GitHub Releases](https://github.com/nikorrator/apex-automotive/releases).
