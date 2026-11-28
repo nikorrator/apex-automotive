@@ -397,6 +397,32 @@
     const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'apex-configuration.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 0); setStatus('JSON-файл конфигурации подготовлен.');
   });
+  $('#config-print')?.addEventListener('click', () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) { setStatus('Печать не открыта: разрешите всплывающие окна для отчёта.'); return; }
+    const report = printWindow.document;
+    report.documentElement.lang = 'ru';
+    report.title = 'APEX ONE — спецификация конфигурации';
+    const style = report.createElement('style');
+    style.textContent = '@page{size:A4;margin:18mm}body{font-family:Arial,sans-serif;color:#172321;line-height:1.45}h1{font-size:25px;margin:0 0 5px}h2{font-size:14px;margin:24px 0 8px;border-bottom:1px solid #cbd5cf;padding-bottom:5px}.meta{color:#60716a;font-size:11px}.warning{margin:16px 0;padding:10px;background:#eef4e8;color:#4f651d;font-size:11px}table{width:100%;border-collapse:collapse;font-size:12px}td{padding:7px 0;border-bottom:1px solid #dce4de}td:last-child{text-align:right;font-weight:700}.total{font-size:18px;text-align:right;margin-top:15px;color:#506c12}';
+    report.head.append(style);
+    const body = report.body;
+    const heading = report.createElement('h1'); heading.textContent = 'APEX ONE / конфигурация'; body.append(heading);
+    const meta = report.createElement('p'); meta.className = 'meta'; meta.textContent = `Сформировано: ${new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' }).format(new Date())}`; body.append(meta);
+    const warning = report.createElement('p'); warning.className = 'warning'; warning.textContent = 'Демонстрационный отчёт. Значения стоимости учебные, не являются коммерческим предложением.'; body.append(warning);
+    const configHeading = report.createElement('h2'); configHeading.textContent = 'Выбранные параметры'; body.append(configHeading);
+    const table = report.createElement('table');
+    [['Кузов', configState.color], ['Диски', `${configState.wheel} / ${configState.size}″`], ['Интерьер', configState.interior], ['Пакет', configState.package], ['Крыша', configState.roof], ['Суппорты', configState.caliper], ['Детали', configState.detail], ['Технологии', configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР']].forEach(([label, value]) => { const row = report.createElement('tr'); const left = report.createElement('td'); left.textContent = label; const right = report.createElement('td'); right.textContent = value; row.append(left, right); table.append(row); });
+    body.append(table);
+    const price = pricingApi?.calculatePrice(configState);
+    const priceHeading = report.createElement('h2'); priceHeading.textContent = 'Стоимость по категориям'; body.append(priceHeading);
+    const priceTable = report.createElement('table');
+    price?.breakdown?.forEach((rowData) => { const row = report.createElement('tr'); const left = report.createElement('td'); left.textContent = rowData.label; const right = report.createElement('td'); right.textContent = pricingApi.formatPrice(rowData.amountCents, price.currency); row.append(left, right); priceTable.append(row); });
+    body.append(priceTable);
+    const total = report.createElement('p'); total.className = 'total'; total.textContent = price?.available ? `Итого: ${pricingApi.formatPrice(price.totalCents, price.currency)}` : 'Итого: недоступно'; body.append(total);
+    setTimeout(() => { printWindow.focus(); printWindow.print(); }, 80);
+    setStatus('Печатный отчёт открыт. В диалоге браузера выберите «Сохранить в PDF».');
+  });
   $('#config-import')?.addEventListener('click', () => importFile?.click());
   importFile?.addEventListener('change', () => {
     const file = importFile.files?.[0]; if (!file) return;

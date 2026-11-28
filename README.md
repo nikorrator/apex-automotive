@@ -217,3 +217,6 @@ node tests/catalog-pricing.test.cjs
 ```bash
 node tests/configuration-storage.test.cjs
 ```
+
+
+Кнопка `Печать / PDF` формирует отдельный UTF-8 отчёт через DOM API и открывает системную печать браузера. Для получения PDF выберите `Сохранить в PDF`; отчёт содержит кириллицу, параметры, разбивку учебной стоимости и итоговую сумму. См. [docs/STAGE-REPORT-PRINT-PDF-RU.md](docs/STAGE-REPORT-PRINT-PDF-RU.md).
