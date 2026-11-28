@@ -195,6 +195,9 @@
   const configStatus = $('#config-status');
   const configPriceTotal = $('#config-price-total');
   const configPriceNote = $('#config-price-note');
+  const savedList = $('#config-saved-list');
+  const compareStatus = $('#config-compare');
+  const importFile = $('#config-import-file');
   const swatches = $$('.swatch');
   const wheelOptions = $$('.wheel-option');
   const interiors = $$('.option-pill[data-interior]');
@@ -209,6 +212,7 @@
   const configApi = window.APEX_CONFIG_API;
   const catalogApi = window.APEX_CATALOG;
   const pricingApi = window.APEX_PRICING;
+  const storageApi = window.APEX_STORAGE;
   let configurationRevision = 0;
 
   const setPressed = (items, active) => items.forEach((item) => {
@@ -243,6 +247,29 @@
     `Детали кузова: ${configState.detail}`,
     `Технологии: ${configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР'}`
   ].join('\n');
+
+  const configurationDifferences = (left, right) => Object.keys(left).filter((key) => {
+    const first = Array.isArray(left[key]) ? left[key].join('|') : left[key];
+    const second = Array.isArray(right[key]) ? right[key].join('|') : right[key];
+    return first !== second;
+  });
+  const renderSavedConfigurations = () => {
+    if (!savedList || !storageApi) return;
+    const items = storageApi.read();
+    savedList.replaceChildren(...items.map((item) => {
+      const row = document.createElement('article');
+      row.className = 'saved-config-item';
+      const title = document.createElement('strong'); title.textContent = item.name;
+      const date = document.createElement('time'); date.dateTime = new Date(item.createdAt).toISOString(); date.textContent = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' }).format(item.createdAt);
+      const actions = document.createElement('div'); actions.className = 'saved-config-actions';
+      const action = (label, handler) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.addEventListener('click', handler); actions.append(button); };
+      action('Загрузить', () => { if (commitConfiguration(item.configuration, 'savedConfiguration')) { setStatus(`Сборка «${item.name}» загружена.`); renderSavedConfigurations(); } });
+      action('Сравнить', () => { const differences = configurationDifferences(configState, item.configuration); setText(compareStatus, differences.length ? `«${item.name}»: отличаются ${differences.join(', ')}.` : `«${item.name}» совпадает с текущей сборкой.`); });
+      action('Удалить', () => { storageApi.remove(item.id); renderSavedConfigurations(); setStatus(`Сборка «${item.name}» удалена.`); });
+      row.append(title, date, actions); return row;
+    }));
+    if (!items.length) { const empty = document.createElement('p'); empty.className = 'config-compare'; empty.textContent = 'Пока нет сохранённых сборок.'; savedList.append(empty); }
+  };
 
   const renderConfiguration = ({ save = true, changedPaths = [] } = {}) => {
     if (!configPreview) return;
@@ -302,6 +329,15 @@
         return item;
       }));
     }
+    selectBy(swatches, 'colorName', configState.color);
+    selectBy(wheelOptions, 'wheel', configState.wheelKey);
+    selectBy(interiors, 'interior', configState.interiorKey);
+    selectBy(packages, 'package', configState.packageKey);
+    selectBy(roofs, 'roof', configState.roofKey);
+    selectBy(sizes, 'size', configState.size);
+    setPressed(calipers, calipers.find((item) => item.dataset.caliper === configState.caliperValue) || calipers[0]);
+    selectBy(details, 'detail', configState.detailKey);
+    techInputs.forEach((input) => { input.checked = configState.tech.includes(input.dataset.tech); });
     if (save) persistConfig();
     const configuration = { ...configState, tech: [...configState.tech] };
     window.__APEX_CONFIGURATION__ = configuration;
@@ -349,6 +385,32 @@
   $('#config-copy')?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(configText()); setStatus('Спецификация скопирована.'); } catch (error) { setStatus('Скопируйте спецификацию вручную: буфер недоступен.'); }
   });
+  $('#config-save')?.addEventListener('click', () => {
+    const name = window.prompt('Название сборки:', `APEX ONE / ${configState.package}`);
+    const saved = name && storageApi?.save(name, configState);
+    if (saved) { setStatus(`Сборка «${saved.name}» сохранена.`); renderSavedConfigurations(); } else if (name !== null) setStatus('Сохранение не выполнено. Проверьте название или доступность localStorage.');
+  });
+  $('#config-export')?.addEventListener('click', () => {
+    const payload = storageApi?.exportJSON(configState);
+    if (!payload) { setStatus('Экспорт не выполнен: конфигурация недоступна.'); return; }
+    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+    const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'apex-configuration.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 0); setStatus('JSON-файл конфигурации подготовлен.');
+  });
+  $('#config-import')?.addEventListener('click', () => importFile?.click());
+  importFile?.addEventListener('change', () => {
+    const file = importFile.files?.[0]; if (!file) return;
+    if (file.size > (storageApi?.MAX_IMPORT_CHARS || 16000)) { setStatus('Импорт отклонён: файл слишком большой.'); importFile.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const imported = storageApi?.importJSON(String(reader.result || ''));
+      if (imported && commitConfiguration(imported, 'importedConfiguration')) setStatus('JSON-конфигурация импортирована.');
+      else setStatus('Импорт отклонён: JSON повреждён, неизвестен или несовместим.');
+      importFile.value = '';
+    };
+    reader.onerror = () => { importFile.value = ''; setStatus('Импорт не выполнен: файл недоступен.'); };
+    reader.readAsText(file);
+  });
   $('#config-share')?.addEventListener('click', async () => {
     const url = `${window.location.origin}${window.location.pathname}?config=${configPayload()}#configurator`;
     try { if (navigator.share) await navigator.share({ title: 'Мой APEX ONE', text: configText(), url }); else await navigator.clipboard.writeText(url); setStatus(navigator.share ? 'Ссылка отправлена.' : 'Ссылка конфигурации скопирована.'); } catch (error) { setStatus('Поделиться не удалось — конфигурация сохранена локально.'); }
@@ -369,6 +431,7 @@
   selectBy(swatches, 'colorName', configState.color); selectBy(wheelOptions, 'wheel', configState.wheelKey); selectBy(interiors, 'interior', configState.interiorKey); selectBy(packages, 'package', configState.packageKey); selectBy(roofs, 'roof', configState.roofKey); selectBy(sizes, 'size', configState.size); setPressed(calipers, calipers.find((item) => item.dataset.caliper === configState.caliperValue) || calipers[0]); selectBy(details, 'detail', configState.detailKey);
   techInputs.forEach((input) => { input.checked = configState.tech.includes(input.dataset.tech); });
   renderConfiguration({ save: false });
+  renderSavedConfigurations();
 
   // Синхронизирует уже заполненный HTML с данными и оставляет ONE безопасным fallback.
   renderModel(models[currentKey] ? currentKey : modelKeys[0]);

@@ -208,3 +208,12 @@ node tests/configuration.test.cjs
 ```bash
 node tests/catalog-pricing.test.cjs
 ```
+
+
+## Сохранение и обмен конфигурациями
+
+В конфигураторе доступны локальные сохранения без аккаунта и сервера: `Сохранить`, `Загрузить`, `Сравнить`, `Удалить`. Также доступны безопасные `JSON` export/import. Импорт проходит ту же схему и compatibility-проверки, а повреждённые записи не ломают список. Подробный отчёт: [docs/STAGE-REPORT-SAVED-CONFIGURATIONS-RU.md](docs/STAGE-REPORT-SAVED-CONFIGURATIONS-RU.md).
+
+```bash
+node tests/configuration-storage.test.cjs
+```
