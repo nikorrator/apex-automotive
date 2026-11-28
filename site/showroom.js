@@ -331,7 +331,8 @@
     if (root.dataset.showroomState !== 'ready') setFallback(`${button.textContent.trim()} / 2D FALLBACK`);
   }));
   window.addEventListener('apex:configuration-change', (event) => {
-    if (renderer && scene) applyConfiguration(null, event.detail);
+    const configuration = event.detail?.configuration || event.detail;
+    if (renderer && scene) applyConfiguration(null, configuration);
   });
   document.addEventListener('visibilitychange', () => {
     pageVisible = !document.hidden;

@@ -202,8 +202,10 @@
   const calipers = $$('.accent-swatch');
   const details = $$('.option-pill[data-detail]');
   const techInputs = $$('[data-tech]');
-  const defaultConfig = { color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', wheel: 'AERO / 01', wheelKey: 'a', interior: 'OBSIDIAN', interiorKey: 'obsidian', interiorColor: '#172321', package: 'SIGNATURE', packageKey: 'signature', roof: 'STANDARD', roofKey: 'standard', size: '21', caliper: 'LIME CALIPERS', caliperValue: '#c9f34a', detail: 'SIGNATURE LIGHT', detailKey: 'signature', tech: ['lighting'] };
+  const defaultConfig = { schemaVersion: 2, modelId: 'one', trimId: 'signature', colorId: 'titan', color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', wheel: 'AERO / 01', wheelKey: 'a', interior: 'OBSIDIAN', interiorKey: 'obsidian', interiorColor: '#172321', package: 'SIGNATURE', packageKey: 'signature', roof: 'STANDARD', roofKey: 'standard', size: '21', caliper: 'LIME CALIPERS', caliperValue: '#c9f34a', detail: 'SIGNATURE LIGHT', detailKey: 'signature', tech: ['lighting'] };
   let configState = { ...defaultConfig };
+  const configApi = window.APEX_CONFIG_API;
+  let configurationRevision = 0;
 
   const setPressed = (items, active) => items.forEach((item) => {
     item.classList.toggle('is-active', item === active);
@@ -217,7 +219,7 @@
   const persistConfig = () => {
     try { localStorage.setItem('apex-config-v12', JSON.stringify(configState)); } catch (error) { /* Storage may be unavailable in privacy mode. */ }
   };
-  const configPayload = () => encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(configState)))));
+  const configPayload = () => configApi.encodePayload(configState);
   const configText = () => [
     `APEX ONE / ${configState.package}`,
     `Кузов: ${configState.color}`,
@@ -229,8 +231,21 @@
     `Технологии: ${configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР'}`
   ].join('\n');
 
-  const renderConfiguration = ({ save = true } = {}) => {
+  const renderConfiguration = ({ save = true, changedPaths = [] } = {}) => {
     if (!configPreview) return;
+    const previousConfiguration = configState;
+    const normalized = configApi?.normalizeConfig(configState, defaultConfig);
+    if (!normalized) {
+      configState = { ...defaultConfig };
+      setStatus('Некорректные данные конфигурации отклонены. Восстановлены значения по умолчанию.');
+    } else {
+      configState = normalized;
+    }
+    const actualChangedPaths = changedPaths.length ? [...changedPaths] : Object.keys(configState).filter((key) => {
+      const before = previousConfiguration[key];
+      const after = configState[key];
+      return Array.isArray(before) ? before.join('|') !== after.join('|') : before !== after;
+    });
     configPreview.style.setProperty('--car-color', configState.colorValue);
     configPreview.style.setProperty('--car-shadow', configState.shadow);
     configPreview.style.setProperty('--interior-color', configState.interiorColor);
@@ -254,11 +269,25 @@
     setText($('#config-tech-badge'), configState.tech.includes('lighting') ? 'SIGNATURE LIGHTING' : 'APEX / CUSTOM');
     setText($('#config-tech-count'), String(configState.tech.length));
     setText(configSummary, `${configState.color} · ${configState.package}`);
-    if (configSummaryList) configSummaryList.innerHTML = `<span>${configState.wheel} / ${configState.size}″</span><span>${configState.interior} · ${configState.roof}</span><span>${configState.caliper}</span><span>${configState.detail}</span>`;
+    if (configSummaryList) {
+      configSummaryList.replaceChildren(...[
+        `${configState.wheel} / ${configState.size}″`,
+        `${configState.interior} · ${configState.roof}`,
+        configState.caliper,
+        configState.detail
+      ].map((value) => {
+        const item = document.createElement('span');
+        item.textContent = value;
+        return item;
+      }));
+    }
     if (save) persistConfig();
     const configuration = { ...configState, tech: [...configState.tech] };
     window.__APEX_CONFIGURATION__ = configuration;
-    window.dispatchEvent(new CustomEvent('apex:configuration-change', { detail: configuration }));
+    configurationRevision += 1;
+    window.dispatchEvent(new CustomEvent('apex:configuration-change', {
+      detail: { configuration, changedPaths: actualChangedPaths, revision: configurationRevision }
+    }));
   };
 
   swatches.forEach((swatch) => swatch.addEventListener('click', () => {
@@ -311,15 +340,17 @@
     try { if (navigator.share) await navigator.share({ title: 'Мой APEX ONE', text: configText(), url }); else await navigator.clipboard.writeText(url); setStatus(navigator.share ? 'Ссылка отправлена.' : 'Ссылка конфигурации скопирована.'); } catch (error) { setStatus('Поделиться не удалось — конфигурация сохранена локально.'); }
   });
   try {
-    const stored = JSON.parse(localStorage.getItem('apex-config-v12') || 'null');
-    if (stored && typeof stored === 'object') configState = { ...defaultConfig, ...stored };
+    const storedRaw = localStorage.getItem('apex-config-v12') || '';
+    if (storedRaw.length <= (configApi?.MAX_PAYLOAD_CHARS || 16000)) {
+      const stored = JSON.parse(storedRaw || 'null');
+      const normalized = configApi?.normalizeConfig(stored, defaultConfig);
+      if (normalized) configState = normalized;
+    }
   } catch (error) { /* Use defaults when storage is blocked or malformed. */ }
   try {
     const encoded = new URLSearchParams(window.location.search).get('config');
-    if (encoded) {
-      const shared = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(encoded)))));
-      if (shared && typeof shared === 'object') configState = { ...defaultConfig, ...shared };
-    }
+    const shared = encoded ? configApi?.decodePayload(encoded, defaultConfig) : null;
+    if (shared) configState = shared;
   } catch (error) { /* Ignore malformed shared links and keep the local/default state. */ }
   selectBy(swatches, 'colorName', configState.color); selectBy(wheelOptions, 'wheel', configState.wheelKey); selectBy(interiors, 'interior', configState.interiorKey); selectBy(packages, 'package', configState.packageKey); selectBy(roofs, 'roof', configState.roofKey); selectBy(sizes, 'size', configState.size); setPressed(calipers, calipers.find((item) => item.dataset.caliper === configState.caliperValue) || calipers[0]); selectBy(details, 'detail', configState.detailKey);
   techInputs.forEach((input) => { input.checked = configState.tech.includes(input.dataset.tech); });

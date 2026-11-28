@@ -1,0 +1,33 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const source = fs.readFileSync('site/configuration.js', 'utf8');
+const context = { window: {}, atob: (value) => Buffer.from(value, 'base64').toString('binary'), btoa: (value) => Buffer.from(value, 'binary').toString('base64'), escape, unescape };
+vm.runInNewContext(source, context, { filename: 'site/configuration.js' });
+const api = context.window.APEX_CONFIG_API;
+const fallback = {
+  colorId: 'titan', color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', wheel: 'AERO / 01', wheelKey: 'a',
+  interior: 'OBSIDIAN', interiorKey: 'obsidian', interiorColor: '#172321', package: 'SIGNATURE', packageKey: 'signature',
+  roof: 'STANDARD', roofKey: 'standard', size: '21', caliper: 'LIME CALIPERS', caliperValue: '#c9f34a',
+  detail: 'SIGNATURE LIGHT', detailKey: 'signature', tech: ['lighting']
+};
+
+const valid = api.normalizeConfig({ ...fallback }, fallback);
+assert.equal(valid.schemaVersion, 2);
+assert.equal(valid.modelId, 'one');
+assert.deepEqual(Array.from(valid.tech), ['lighting']);
+
+assert.equal(api.normalizeConfig({ ...fallback, color: '<img src=x onerror=alert(1)>' }, fallback).color, 'ТИТАН');
+assert.equal(api.normalizeConfig({ ...fallback, unknown: 'unexpected' }, fallback), null);
+assert.equal(api.normalizeConfig({ ...fallback, size: '999' }, fallback), null);
+assert.equal(api.normalizeConfig({ ...fallback, tech: ['lighting', 'lighting'] }, fallback), null);
+assert.equal(api.normalizeConfig({ ...fallback, schemaVersion: 99 }, fallback), null);
+assert.equal(api.normalizeConfig({ ...fallback, colorValue: 'javascript:alert(1)' }, fallback).colorValue, '#d8dde0');
+assert.equal(api.decodePayload('x'.repeat(api.MAX_PAYLOAD_CHARS + 1), fallback), null);
+
+const legacy = api.normalizeConfig({ ...fallback }, fallback);
+assert.equal(legacy.color, 'ТИТАН');
+assert.equal(legacy.packageKey, 'signature');
+
+console.log('configuration tests: PASS');

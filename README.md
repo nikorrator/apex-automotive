@@ -188,3 +188,14 @@ tar -czf apex-site.tar.gz -C site .
 ## GitHub и релиз
 
 Исходники находятся в публичном [GitHub-репозитории](https://github.com/nikorrator/apex-automotive). Актуальный релиз — [v2.1.1](https://github.com/nikorrator/apex-automotive/releases/tag/v2.1.1); он включает 3D-шоурум, синхронизацию конфигуратора, quality-preserving оптимизацию и автономный ZIP-архив. Предыдущие версии доступны на странице [GitHub Releases](https://github.com/nikorrator/apex-automotive/releases).
+
+
+## Контроль конфигурации и P0-проверки
+
+Конфигурация URL и `localStorage` проходит allowlist-нормализацию в `site/configuration.js`. Legacy-значения ключа `apex-config-v12` поддерживаются, неизвестные ключи и oversized payload отклоняются, а summary выводится через безопасный DOM API без `innerHTML`.
+
+Контракт схемы и события описан в [docs/CONFIGURATION_SCHEMA.md](docs/CONFIGURATION_SCHEMA.md). Фактический отчёт аудита и этапа безопасности находится в [docs/STAGE-REPORT-SECURITY-RU.md](docs/STAGE-REPORT-SECURITY-RU.md). Negative unit-тесты запускаются без npm:
+
+```bash
+node tests/configuration.test.cjs
+```
