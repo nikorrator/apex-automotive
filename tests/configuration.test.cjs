@@ -26,6 +26,10 @@ assert.equal(api.normalizeConfig({ ...fallback, tech: ['lighting', 'lighting'] }
 assert.equal(api.normalizeConfig({ ...fallback, schemaVersion: 99 }, fallback), null);
 assert.equal(api.normalizeConfig({ ...fallback, colorValue: 'javascript:alert(1)' }, fallback).colorValue, '#d8dde0');
 assert.equal(api.decodePayload('x'.repeat(api.MAX_PAYLOAD_CHARS + 1), fallback), null);
+const encoded = api.encodePayload(valid);
+assert.equal(api.decodePayload(encoded, fallback).color, 'ТИТАН');
+assert.equal(api.decodePayload(encoded, fallback).tech[0], 'lighting');
+assert.equal(api.decodePayload('%invalid-encoding', fallback), null);
 
 const legacy = api.normalizeConfig({ ...fallback }, fallback);
 assert.equal(legacy.color, 'ТИТАН');

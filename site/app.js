@@ -237,6 +237,16 @@
     try { localStorage.setItem('apex-config-v12', JSON.stringify(configState)); } catch (error) { /* Storage may be unavailable in privacy mode. */ }
   };
   const configPayload = () => configApi.encodePayload(configState);
+  const isLocalHostname = (hostname) => ['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]'].includes(hostname) || hostname.endsWith('.localhost');
+  const buildShareUrl = () => {
+    const current = new URL(window.location.href);
+    if (!['http:', 'https:'].includes(current.protocol) || isLocalHostname(current.hostname)) return null;
+    const payload = configPayload();
+    if (!payload || payload.length > (configApi?.MAX_PAYLOAD_CHARS || 16000)) return null;
+    current.search = `?config=${payload}`;
+    current.hash = 'configurator';
+    return current.toString();
+  };
   const configText = () => [
     `APEX ONE / ${configState.package}`,
     `Кузов: ${configState.color}`,
@@ -438,7 +448,8 @@
     reader.readAsText(file);
   });
   $('#config-share')?.addEventListener('click', async () => {
-    const url = `${window.location.origin}${window.location.pathname}?config=${configPayload()}#configurator`;
+    const url = buildShareUrl();
+    if (!url) { setStatus('Публичная ссылка недоступна: локальный адрес не публикуется.'); return; }
     try { if (navigator.share) await navigator.share({ title: 'Мой APEX ONE', text: configText(), url }); else await navigator.clipboard.writeText(url); setStatus(navigator.share ? 'Ссылка отправлена.' : 'Ссылка конфигурации скопирована.'); } catch (error) { setStatus('Поделиться не удалось — конфигурация сохранена локально.'); }
   });
   try {
