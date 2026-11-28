@@ -33,6 +33,7 @@ APEX — статический интерактивный сайт о трёх 
     ├── index.html
     ├── styles.css
     ├── app.js
+    ├── showroom.js          # Three.js / GSAP / ScrollTrigger и SVG fallback
     ├── manus-routes.json
     └── assets/
         ├── apex-mark.svg
@@ -172,10 +173,12 @@ node --check site/app.js
 tar -czf apex-site.tar.gz -C site .
 ```
 
-## Будущий профессиональный 3D-фундамент
+## Профессиональный 3D-шоурум
 
-Для следующего этапа не стоит перегружать текущий `app.js` прямым WebGL-кодом. План миграции описан в [docs/3D-ROADMAP.md](docs/3D-ROADMAP.md). Рекомендуемый стек: **Vite + TypeScript + Three.js**, GLB/glTF-модели с Draco/KTX2, GSAP для кинематографичных сцен и EffectComposer для контролируемых пост-эффектов. Текущая SVG-версия должна остаться быстрым fallback для мобильных устройств, слабых GPU и `prefers-reduced-motion`.
+Секция `#showroom` добавляет процедурную модель APEX ONE на **Three.js 0.170.0**, кинематографичные переходы через **GSAP 3.12.5** и scroll-driven камеру через **ScrollTrigger**. Доступны сцены `DAYLIGHT`, `NIGHT DRIVE` и `TRACK`, HUD, прогресс и адаптивный quality-профиль. Текущая процедурная модель является рабочим фундаментом; `site/showroom.js` уже содержит слот `assets/apex-one.glb` для будущей оптимизированной GLB-модели без изменения контракта сцены.
+
+При отсутствии WebGL, CDN, подходящего GPU или при `prefers-reduced-motion: reduce` включается встроенный 2D/SVG fallback. Это намеренное progressive enhancement: основной контент и управление остаются доступны, а 3D не является обязательным для просмотра сайта. Подробный pipeline Vite/TypeScript, glTF, Draco/KTX2, материалы, камеры и quality-профили описан в [docs/3D-ROADMAP.md](docs/3D-ROADMAP.md).
 
 ## GitHub и релиз
 
-Исходники находятся в отдельном GitHub-репозитории. Релиз [v1.2.1](https://github.com/nikorrator/apex-automotive/releases/tag/v1.2.1) добавляет запуск одним действием и автономные локальные изображения поверх полной системы персонализации APEX ONE. Предыдущая функциональная версия доступна в [v1.2.0](https://github.com/nikorrator/apex-automotive/releases/tag/v1.2.0). Публикация репозитория, релиза и сайта — отдельные действия; наличие одного из них не означает автоматической публикации остальных.
+Исходники находятся в отдельном GitHub-репозитории. Релиз `v2.0.0` добавляет Three.js-шоурум, GSAP/ScrollTrigger, три сцены, процедурный GLB-ready фундамент, SVG fallback и локальный запуск одним действием. Предыдущий релиз [v1.2.1](https://github.com/nikorrator/apex-automotive/releases/tag/v1.2.1) добавил автономные локальные изображения поверх полной системы персонализации APEX ONE. Предыдущая функциональная версия доступна в [v1.2.0](https://github.com/nikorrator/apex-automotive/releases/tag/v1.2.0).

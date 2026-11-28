@@ -1,0 +1,243 @@
+(() => {
+  'use strict';
+
+  const root = document.querySelector('#showroom');
+  const canvas = document.querySelector('#showroom-canvas');
+  if (!root || !canvas) return;
+
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const sceneButtons = Array.from(root.querySelectorAll('[data-scene]'));
+  const sceneLabel = document.querySelector('#showroom-scene-label');
+  const sceneNumber = document.querySelector('#showroom-scene-number');
+  const status = document.querySelector('#showroom-status');
+  const cameraLabel = document.querySelector('#showroom-camera-label');
+  const meter = document.querySelector('#showroom-meter-fill');
+  let activeScene = 'daylight';
+  let renderer;
+  let animationFrame;
+  let scene;
+  let camera;
+  let car;
+  let headlamps = [];
+  let stageLights = [];
+  let wheelMeshes = [];
+  let gsap;
+  let ScrollTrigger;
+  // Future production asset: place the optimized APEX ONE GLB at this path and
+  // connect GLTFLoader here without changing the scene, camera or fallback API.
+  const optimizedModelUrl = 'assets/apex-one.glb';
+  const quality = {
+    pixelRatio: Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency || 4) <= 4 ? 1.25 : 1.65),
+    antialias: (navigator.hardwareConcurrency || 4) > 2
+  };
+
+  const scenes = {
+    daylight: { label: 'DAYLIGHT / 01', camera: 'EXTERIOR / 01', background: 0x14211f, fog: 0x14211f, key: 0xd8f2e4, fill: 0xc9f34a, accent: 0xc9f34a, cameraPosition: [5.4, 2.5, 7.8], rotation: 0.04, meter: '33%' },
+    night: { label: 'NIGHT DRIVE / 02', camera: 'LOW ANGLE / 02', background: 0x070f18, fog: 0x070f18, key: 0x8bb7ff, fill: 0x2f6cff, accent: 0xc9f34a, cameraPosition: [6.2, 1.65, 6.2], rotation: -0.08, meter: '66%' },
+    track: { label: 'TRACK / 03', camera: 'FRONT THREE-QUARTER / 03', background: 0x1a0c0c, fog: 0x1a0c0c, key: 0xffb49a, fill: 0xff5c4c, accent: 0xff6b57, cameraPosition: [4.4, 2.0, 5.6], rotation: 0.16, meter: '100%' }
+  };
+
+  const setFallback = (message = '2D / SVG FALLBACK') => {
+    root.dataset.showroomState = 'fallback';
+    if (status) status.textContent = message;
+  };
+
+  const createCar = (THREE) => {
+    const group = new THREE.Group();
+    const paint = new THREE.MeshPhysicalMaterial({ color: 0xd8dde0, metalness: 0.72, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12 });
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0x142628, metalness: 0.05, roughness: 0.12, transmission: 0.18, transparent: true, opacity: 0.94 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x081010, metalness: 0.55, roughness: 0.28 });
+    const tire = new THREE.MeshStandardMaterial({ color: 0x050909, metalness: 0.05, roughness: 0.92 });
+    const rim = new THREE.MeshStandardMaterial({ color: 0xc1cec7, metalness: 0.88, roughness: 0.2 });
+    const light = new THREE.MeshStandardMaterial({ color: 0xc9f34a, emissive: 0xc9f34a, emissiveIntensity: 3.8 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.7, 1.75), paint);
+    body.position.y = 1.1;
+    body.scale.set(1, 1, 1);
+    group.add(body);
+
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.23, 1.68), paint);
+    hood.position.set(1.75, 1.46, 0);
+    hood.rotation.z = -0.03;
+    group.add(hood);
+
+    const cabin = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.22, 2.25, 6, 1, false, Math.PI / 6), glass);
+    cabin.rotation.z = Math.PI / 2;
+    cabin.scale.set(1, 0.52, 0.92);
+    cabin.position.set(-0.15, 1.75, 0);
+    group.add(cabin);
+
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.08, 1.78), dark);
+    belt.position.set(-0.08, 1.43, 0);
+    group.add(belt);
+
+    const splitter = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.08, 1.9), dark);
+    splitter.position.set(0, 0.72, 0);
+    group.add(splitter);
+
+    const axlePositions = [-1.62, 1.58];
+    axlePositions.forEach((x) => {
+      [-1, 1].forEach((side) => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.34, 24), tire);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(x, 0.75, side * 0.92);
+        group.add(wheel);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.36, 20), rim);
+        hub.rotation.x = Math.PI / 2;
+        hub.position.copy(wheel.position);
+        group.add(hub);
+        wheelMeshes.push(hub);
+      });
+    });
+
+    [-1, 1].forEach((side) => {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.32), light);
+      lamp.position.set(2.18, 1.28, side * 0.76);
+      lamp.rotation.z = -0.06;
+      group.add(lamp);
+      headlamps.push(lamp);
+    });
+
+    group.userData.paint = paint;
+    group.userData.glass = glass;
+    group.userData.light = light;
+    return group;
+  };
+
+  const applyProfile = (THREE, profile, immediate = false) => {
+    if (!scene || !camera || !car) return;
+    const duration = immediate || reducedMotion ? 0 : 1.15;
+    const target = { x: profile.cameraPosition[0], y: profile.cameraPosition[1], z: profile.cameraPosition[2] };
+    const animate = (object, values) => gsap ? gsap.to(object, { ...values, duration, ease: 'power3.inOut', overwrite: true }) : Object.assign(object, values);
+    animate(camera.position, target);
+    animate(car.rotation, { y: profile.rotation, x: profile.rotation * 0.35 });
+    scene.background.set(profile.background);
+    if (scene.fog) scene.fog.color.set(profile.fog);
+    stageLights.forEach((light, index) => {
+      light.color.set(index === 0 ? profile.key : profile.fill);
+      animate(light, { intensity: index === 0 ? (activeScene === 'night' ? 2.1 : 4.4) : 2.2 });
+    });
+    car.userData.paint.color.set(profile.accent === 0xc9f34a ? 0xd8dde0 : profile.accent);
+    car.userData.light.color.set(profile.accent);
+    car.userData.light.emissive.set(profile.accent);
+    car.userData.light.emissiveIntensity = activeScene === 'night' ? 7 : 3.8;
+    headlamps.forEach((lamp) => { lamp.material.emissiveIntensity = activeScene === 'night' ? 8 : 3.8; });
+    if (meter) meter.style.width = profile.meter;
+    if (sceneLabel) sceneLabel.textContent = profile.label;
+    if (cameraLabel) cameraLabel.textContent = profile.camera;
+    if (sceneNumber) sceneNumber.textContent = profile.label.slice(-2, -1);
+  };
+
+  const setScene = (THREE, name) => {
+    const profile = scenes[name] || scenes.daylight;
+    activeScene = name;
+    sceneButtons.forEach((button) => {
+      const selected = button.dataset.scene === name;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    applyProfile(THREE, profile);
+  };
+
+  const start = async () => {
+    if (!window.WebGLRenderingContext || reducedMotion) {
+      if (reducedMotion) setFallback('REDUCED MOTION / SVG FALLBACK');
+      else setFallback('WEBGL UNAVAILABLE / SVG FALLBACK');
+      return;
+    }
+    try {
+      const [threeModule, gsapModule, scrollModule] = await Promise.all([
+        import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
+        import('https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js'),
+        import('https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js')
+      ]);
+      const THREE = threeModule;
+      gsap = gsapModule.gsap || gsapModule.default || gsapModule;
+      ScrollTrigger = scrollModule.ScrollTrigger || scrollModule.default;
+      if (!THREE || !gsap || !ScrollTrigger) throw new Error('3D libraries unavailable');
+      gsap.registerPlugin(ScrollTrigger);
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(scenes.daylight.background);
+      scene.fog = new THREE.Fog(scenes.daylight.fog, 7, 18);
+      camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+      camera.position.set(...scenes.daylight.cameraPosition);
+      camera.lookAt(0, 1.05, 0);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(quality.pixelRatio);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x0a1110, roughness: 0.92, metalness: 0.1 }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = 0.05;
+      scene.add(floor);
+      const grid = new THREE.GridHelper(30, 30, 0x33483f, 0x17261f);
+      grid.position.y = 0.06;
+      grid.material.transparent = true;
+      grid.material.opacity = 0.36;
+      scene.add(grid);
+
+      const ambient = new THREE.HemisphereLight(0xb8d4c3, 0x07100f, 1.5);
+      scene.add(ambient);
+      const key = new THREE.DirectionalLight(0xd8f2e4, 4.4);
+      key.position.set(4, 7, 5);
+      scene.add(key);
+      const rim = new THREE.PointLight(0xc9f34a, 2.2, 8);
+      rim.position.set(-4, 3, -2);
+      scene.add(rim);
+      stageLights = [key, rim];
+      car = createCar(THREE);
+      car.userData.optimizedModelUrl = optimizedModelUrl;
+      car.position.y = 0.08;
+      car.rotation.y = 0.04;
+      scene.add(car);
+
+      const resize = () => {
+        const rect = root.querySelector('.showroom-stage').getBoundingClientRect();
+        const width = Math.max(1, rect.width);
+        const height = Math.max(1, rect.height);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height, false);
+      };
+      resize();
+      window.addEventListener('resize', resize, { passive: true });
+      root.dataset.showroomState = 'ready';
+      if (status) status.textContent = 'WEBGL ONLINE / 60 FPS TARGET';
+      setScene(THREE, 'daylight');
+
+      sceneButtons.forEach((button) => button.addEventListener('click', () => setScene(THREE, button.dataset.scene)));
+      const updateScroll = (progress) => {
+        if (!car || !camera) return;
+        car.rotation.y = scenes[activeScene].rotation + progress * 0.55;
+        camera.position.x = scenes[activeScene].cameraPosition[0] - progress * 1.25;
+        camera.position.z = scenes[activeScene].cameraPosition[2] - progress * 0.7;
+        camera.lookAt(0, 1.05, 0);
+        wheelMeshes.forEach((wheel) => { wheel.rotation.z += 0.012; });
+      };
+      if (ScrollTrigger) {
+        ScrollTrigger.create({ trigger: root, start: 'top 70%', end: 'bottom 35%', scrub: true, onUpdate: (self) => updateScroll(self.progress) });
+      }
+
+      const clock = new THREE.Clock();
+      const render = () => {
+        const elapsed = clock.getElapsedTime();
+        headlamps.forEach((lamp, index) => { lamp.position.y = 1.28 + Math.sin(elapsed * 2 + index) * 0.008; });
+        renderer.render(scene, camera);
+        animationFrame = requestAnimationFrame(render);
+      };
+      render();
+    } catch (error) {
+      cancelAnimationFrame(animationFrame);
+      setFallback('CDN / WEBGL FALLBACK ACTIVE');
+      console.warn('APEX 3D showroom fallback:', error);
+    }
+  };
+
+  sceneButtons.forEach((button) => button.addEventListener('click', () => {
+    if (root.dataset.showroomState !== 'ready') setFallback(`${button.textContent.trim()} / 2D FALLBACK`);
+  }));
+  start();
+})();

@@ -12,3 +12,4 @@
 - [x] Итоговая карточка конфигурации с локальным сохранением, сбросом, копированием спецификации и ссылкой через Web Share API.
 - [x] Упрощённый локальный запуск без Node/npm: `start.bat`, `start.command`, `start.sh` и общий Python launcher с автоматическим открытием браузера.
 - [x] Автономные изображения в `site/assets/` и документация профессионального 3D-фундамента на базе Vite, TypeScript и Three.js.
+- [x] Digital Garage v2.0.0: Three.js procedural APEX ONE, GSAP + ScrollTrigger, сцены DAYLIGHT / NIGHT DRIVE / TRACK, camera rig, quality-профиль, GLB-ready слот и встроенный 2D/SVG fallback.

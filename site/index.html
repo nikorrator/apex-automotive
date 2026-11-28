@@ -14,6 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
+  <script src="showroom.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -22,7 +23,7 @@
     <div class="header-inner wrap">
       <a class="logo" href="#top" aria-label="APEX — на главную"><span class="logo-mark" aria-hidden="true"><i></i><i></i></span><span>APEX<span class="logo-dot">.</span></span></a>
       <nav class="main-nav" id="main-nav" aria-label="Основная навигация">
-        <a href="#models">Модели</a><a href="#configurator">Конфигуратор</a><a href="#philosophy">Философия</a><a href="#technology">Технологии</a>
+        <a href="#models">Модели</a><a href="#configurator">Конфигуратор</a><a href="#showroom">3D-шоурум</a><a href="#technology">Технологии</a>
         <a class="nav-mobile-cta" href="#models">Исследовать модельный ряд <span aria-hidden="true">↗</span></a>
       </nav>
       <a class="header-cta" href="#models">Исследовать <span aria-hidden="true">↗</span></a>
@@ -103,16 +104,30 @@
       </div>
     </section>
 
+    <section class="showroom section-pad" id="showroom" aria-labelledby="showroom-title" data-showroom-state="loading">
+      <div class="showroom-shell wrap">
+        <div class="section-heading showroom-heading" data-reveal><div><div class="section-kicker"><span class="signal"></span> APEX DIGITAL GARAGE <span class="kicker-number">[ 04 ]</span></div><h2 id="showroom-title">СМОТРИТЕ<br><span class="muted-outline">В ДВИЖЕНИИ.</span></h2></div><p>Три сцены. Один характер.<br>Будущее начинается с формы.</p></div>
+        <div class="showroom-layout">
+          <div class="showroom-stage" id="showroom-stage">
+            <canvas id="showroom-canvas" aria-label="Интерактивная 3D-сцена концепта APEX ONE"></canvas>
+            <div class="showroom-fallback" id="showroom-fallback" role="img" aria-label="SVG fallback: концепт APEX ONE в студийной сцене"><svg viewBox="0 0 900 430" aria-hidden="true"><defs><linearGradient id="fallback-car" x1="0" x2="1"><stop stop-color="#d8dde0"/><stop offset=".55" stop-color="#86958e"/><stop offset="1" stop-color="#c9f34a"/></linearGradient></defs><ellipse cx="450" cy="350" rx="310" ry="23" fill="#020706" opacity=".55"/><path d="M145 300c18-67 89-106 179-117l77-73c17-16 40-24 65-24h80c42 0 81 28 101 65l34 64c34 11 59 27 71 53l-14 43H145Z" fill="url(#fallback-car)" stroke="#dff0e4" stroke-width="3"/><path d="M369 182l55-52c11-10 25-16 41-16h69c25 0 48 14 61 35l19 33H369Z" fill="#172425" stroke="#91a69b" stroke-width="3"/><path d="M176 273c104-31 231-35 404-23 67 5 111 17 142 32" fill="none" stroke="#f4f8f2" stroke-width="4" opacity=".7"/><circle cx="258" cy="298" r="56" fill="#091111" stroke="#9eafa6" stroke-width="4"/><circle cx="667" cy="298" r="56" fill="#091111" stroke="#9eafa6" stroke-width="4"/><path d="M728 239l39 8-25 17-35-4Z" fill="#c9f34a"/><path d="M153 249l27-5-7 19-25 1Z" fill="#c9f34a"/></svg><span>2D / SVG FALLBACK</span></div>
+            <div class="showroom-loading" id="showroom-loading"><span class="signal"></span> LOADING DIGITAL GARAGE</div><div class="showroom-hud"><span id="showroom-scene-label">DAYLIGHT / 01</span><span id="showroom-status">WEBGL STANDBY</span></div>
+          </div>
+          <aside class="showroom-controls" aria-label="Управление 3D-шоурумом"><div class="showroom-control-kicker">SCENE SELECT / <span id="showroom-scene-number">01</span></div><div class="showroom-scenes" role="group" aria-label="Сцены шоурума"><button type="button" class="showroom-scene is-active" data-scene="daylight" aria-pressed="true"><span>01</span><b>DAYLIGHT</b><small>PURE / FORM</small></button><button type="button" class="showroom-scene" data-scene="night" aria-pressed="false"><span>02</span><b>NIGHT DRIVE</b><small>GLOW / MOTION</small></button><button type="button" class="showroom-scene" data-scene="track" aria-pressed="false"><span>03</span><b>TRACK</b><small>RAW / ENERGY</small></button></div><div class="showroom-meter"><span>APEX ONE / PROCEDURAL PROTOTYPE</span><i><b id="showroom-meter-fill"></b></i><span id="showroom-camera-label">EXTERIOR / 01</span></div><p class="showroom-fallback-note">3D-режим загружается отдельно. При отсутствии WebGL, интернета или подходящего GPU этот блок автоматически показывает SVG-версию.</p></aside>
+        </div>
+      </div>
+    </section>
+
     <section class="philosophy section-pad" id="philosophy" aria-labelledby="philosophy-title">
       <div class="wrap philosophy-layout">
-        <div class="philosophy-side" data-reveal><div class="section-kicker"><span class="signal"></span> ИДЕЯ APEX <span class="kicker-number">[ 04 ]</span></div><span class="big-index" aria-hidden="true">A<span>/</span>X</span><p>BEYOND<br>THE ORDINARY.</p></div>
+        <div class="philosophy-side" data-reveal><div class="section-kicker"><span class="signal"></span> ИДЕЯ APEX <span class="kicker-number">[ 05 ]</span></div><span class="big-index" aria-hidden="true">A<span>/</span>X</span><p>BEYOND<br>THE ORDINARY.</p></div>
         <div class="philosophy-main" data-reveal><span class="micro-label">НЕЧТО БОЛЬШЕЕ, ЧЕМ СКОРОСТЬ</span><h2 id="philosophy-title">ПУТЬ —<br>ЭТО ТОЖЕ <em>ЦЕЛЬ.</em></h2><p>В повороте, в свете, скользящем по кузову, в первой секунде тишины после старта. Настоящее движение — это внимание к деталям, из которых складывается большое впечатление.</p><div class="philosophy-row"><span>01 / ФОРМА</span><span>02 / ЭМОЦИЯ</span><span>03 / ДВИЖЕНИЕ</span></div></div>
       </div>
     </section>
 
     <section class="technology section-pad" id="technology" aria-labelledby="technology-title">
       <div class="wrap">
-        <div class="section-heading" data-reveal><div><div class="section-kicker"><span class="signal"></span> ТЕХНОЛОГИИ <span class="kicker-number">[ 05 ]</span></div><h2 id="technology-title">ТЕХНОЛОГИИ<br><span class="muted-outline">С ЧУВСТВОМ.</span></h2></div><p>Когда сложное становится естественным,<br>можно сосредоточиться на главном.</p></div>
+        <div class="section-heading" data-reveal><div><div class="section-kicker"><span class="signal"></span> ТЕХНОЛОГИИ <span class="kicker-number">[ 06 ]</span></div><h2 id="technology-title">ТЕХНОЛОГИИ<br><span class="muted-outline">С ЧУВСТВОМ.</span></h2></div><p>Когда сложное становится естественным,<br>можно сосредоточиться на главном.</p></div>
         <div class="tech-layout"><div class="tech-image" data-reveal><img src="assets/technology.webp" alt="Концептуальный интерьер автомобиля с технологичными материалами" loading="lazy"><span class="tech-image-caption">DESIGNED AROUND YOU <b>↗</b></span></div><div class="tech-list" data-reveal>
           <details open><summary><span class="tech-num">01</span><span>Интуитивная связь</span><span class="details-icon" aria-hidden="true"></span></summary><p>Интерфейс, который не отвлекает от дороги: только важная информация, ровно в нужный момент.</p></details>
           <details><summary><span class="tech-num">02</span><span>Электрическая энергия</span><span class="details-icon" aria-hidden="true"></span></summary><p>Мгновенный отклик и тихое ускорение меняют ощущение от каждого маршрута.</p></details>
