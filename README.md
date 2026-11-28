@@ -175,7 +175,7 @@ tar -czf apex-site.tar.gz -C site .
 
 ## Профессиональный 3D-шоурум
 
-Секция `#showroom` добавляет процедурную модель APEX ONE на **Three.js 0.170.0**, кинематографичные переходы через **GSAP 3.12.5** и scroll-driven камеру через **ScrollTrigger**. Доступны сцены `DAYLIGHT`, `NIGHT DRIVE` и `TRACK`, HUD, прогресс и адаптивный quality-профиль. Текущая процедурная модель является рабочим фундаментом; `site/showroom.js` уже содержит слот `assets/apex-one.glb` для будущей оптимизированной GLB-модели без изменения контракта сцены.
+Секция `#showroom` добавляет процедурную модель APEX ONE на **Three.js 0.170.0**, кинематографичные переходы через **GSAP 3.12.5** и scroll-driven камеру через **ScrollTrigger**. Доступны сцены `DAYLIGHT`, `NIGHT DRIVE` и `TRACK`, HUD, прогресс и адаптивный quality-профиль. Runtime также ограничивает ожидание CDN 6,5 секундами, приостанавливает render loop в скрытой вкладке и переводит сцену в fallback при потере WebGL-контекста. Текущая процедурная модель является рабочим фундаментом; `site/showroom.js` уже содержит слот `assets/apex-one.glb` для будущей оптимизированной GLB-модели без изменения контракта сцены.
 
 При отсутствии WebGL, CDN, подходящего GPU или при `prefers-reduced-motion: reduce` включается встроенный 2D/SVG fallback. Это намеренное progressive enhancement: основной контент и управление остаются доступны, а 3D не является обязательным для просмотра сайта. Подробный pipeline Vite/TypeScript, glTF, Draco/KTX2, материалы, камеры и quality-профили описан в [docs/3D-ROADMAP.md](docs/3D-ROADMAP.md).
 

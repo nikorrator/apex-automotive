@@ -23,6 +23,8 @@
   let wheelMeshes = [];
   let gsap;
   let ScrollTrigger;
+  let pageVisible = !document.hidden;
+  let startRenderLoop;
   // Future production asset: place the optimized APEX ONE GLB at this path and
   // connect GLTFLoader here without changing the scene, camera or fallback API.
   const optimizedModelUrl = 'assets/apex-one.glb';
@@ -38,9 +40,15 @@
   };
 
   const setFallback = (message = '2D / SVG FALLBACK') => {
+    if (animationFrame) cancelAnimationFrame(animationFrame);
     root.dataset.showroomState = 'fallback';
     if (status) status.textContent = message;
   };
+
+  const withTimeout = (promise, milliseconds) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('3D CDN timeout')), milliseconds))
+  ]);
 
   const createCar = (THREE) => {
     const group = new THREE.Group();
@@ -146,11 +154,11 @@
       return;
     }
     try {
-      const [threeModule, gsapModule, scrollModule] = await Promise.all([
+      const [threeModule, gsapModule, scrollModule] = await withTimeout(Promise.all([
         import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
         import('https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js'),
         import('https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js')
-      ]);
+      ]), 6500);
       const THREE = threeModule;
       gsap = gsapModule.gsap || gsapModule.default || gsapModule;
       ScrollTrigger = scrollModule.ScrollTrigger || scrollModule.default;
@@ -164,6 +172,10 @@
       camera.position.set(...scenes.daylight.cameraPosition);
       camera.lookAt(0, 1.05, 0);
       renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, alpha: true, powerPreference: 'high-performance' });
+      canvas.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        setFallback('WEBGL CONTEXT LOST / SVG FALLBACK');
+      }, { once: true });
       renderer.setPixelRatio(quality.pixelRatio);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -223,10 +235,14 @@
 
       const clock = new THREE.Clock();
       const render = () => {
+        if (!pageVisible) return;
         const elapsed = clock.getElapsedTime();
         headlamps.forEach((lamp, index) => { lamp.position.y = 1.28 + Math.sin(elapsed * 2 + index) * 0.008; });
         renderer.render(scene, camera);
         animationFrame = requestAnimationFrame(render);
+      };
+      startRenderLoop = () => {
+        if (!animationFrame && pageVisible) render();
       };
       render();
     } catch (error) {
@@ -239,5 +255,13 @@
   sceneButtons.forEach((button) => button.addEventListener('click', () => {
     if (root.dataset.showroomState !== 'ready') setFallback(`${button.textContent.trim()} / 2D FALLBACK`);
   }));
+  document.addEventListener('visibilitychange', () => {
+    pageVisible = !document.hidden;
+    if (pageVisible && root.dataset.showroomState === 'ready' && !animationFrame) startRenderLoop?.();
+    if (!pageVisible && animationFrame) {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = null;
+    }
+  });
   start();
 })();
