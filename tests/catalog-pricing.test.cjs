@@ -7,6 +7,9 @@ vm.runInNewContext(fs.readFileSync('site/catalog.js', 'utf8'), context, { filena
 vm.runInNewContext(fs.readFileSync('site/pricing.js', 'utf8'), context, { filename: 'site/pricing.js' });
 const catalog = context.window.APEX_CATALOG;
 const pricing = context.window.APEX_PRICING;
+assert.deepEqual(Object.keys(catalog.schema.colors).sort(), Object.keys(catalog.catalog.colors).sort());
+assert.deepEqual(Object.keys(catalog.schema.wheels).sort(), Object.keys(catalog.catalog.wheels).sort());
+assert.deepEqual(Array.from(catalog.schema.tech).sort(), Object.keys(catalog.catalog.tech).sort());
 const base = {
   colorId: 'titan', wheelKey: 'a', interiorKey: 'obsidian', packageKey: 'signature', roofKey: 'standard',
   size: '21', caliperValue: '#c9f34a', detailKey: 'signature', tech: ['lighting']

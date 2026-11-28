@@ -220,3 +220,6 @@ node tests/configuration-storage.test.cjs
 
 
 Кнопка `Печать / PDF` формирует отдельный UTF-8 отчёт через DOM API и открывает системную печать браузера. Для получения PDF выберите `Сохранить в PDF`; отчёт содержит кириллицу, параметры, разбивку учебной стоимости и итоговую сумму. См. [docs/STAGE-REPORT-PRINT-PDF-RU.md](docs/STAGE-REPORT-PRINT-PDF-RU.md).
+
+
+Validator и pricing теперь используют единый schema/catalog source без дублирования option metadata. Отчёт: [docs/STAGE-REPORT-CATALOG-UNIFICATION-RU.md](docs/STAGE-REPORT-CATALOG-UNIFICATION-RU.md).

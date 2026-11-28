@@ -4,6 +4,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync('site/configuration.js', 'utf8');
 const context = { window: {}, atob: (value) => Buffer.from(value, 'base64').toString('binary'), btoa: (value) => Buffer.from(value, 'binary').toString('base64'), escape, unescape };
+vm.runInNewContext(fs.readFileSync('site/catalog.js', 'utf8'), context, { filename: 'site/catalog.js' });
 vm.runInNewContext(source, context, { filename: 'site/configuration.js' });
 const api = context.window.APEX_CONFIG_API;
 const fallback = {

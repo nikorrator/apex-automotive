@@ -46,10 +46,22 @@
     { id: 'smoked-panoramic', when: (c) => c.detailKey === 'smoked' && c.roofKey === 'panoramic', message: 'SMOKED GLASS несовместим с панорамной крышей.' }
   ];
 
+  const schema = {
+    colors: Object.fromEntries(Object.entries(catalog.colors).map(([id, value]) => [id, { color: value.color, colorValue: value.colorValue, shadow: value.shadow }])),
+    wheels: Object.fromEntries(Object.entries(catalog.wheels).map(([id, value]) => [id, value.name])),
+    interiors: Object.fromEntries(Object.entries(catalog.interiors).map(([id, value]) => [id, { name: value.name, color: value.color }])),
+    packages: Object.fromEntries(Object.entries(catalog.packages).map(([id, value]) => [id, value.name])),
+    roofs: Object.fromEntries(Object.entries(catalog.roofs).map(([id, value]) => [id, value.name])),
+    details: Object.fromEntries(Object.entries(catalog.details).map(([id, value]) => [id, value.name])),
+    calipers: Object.fromEntries(Object.entries(catalog.calipers).map(([id, value]) => [id, value.name])),
+    sizes: Object.keys(catalog.sizes),
+    tech: Object.keys(catalog.tech)
+  };
+
   const checkCompatibility = (configuration) => {
     const errors = compatibilityRules.filter((rule) => rule.when(configuration)).map((rule) => ({ id: rule.id, message: rule.message }));
     return { valid: errors.length === 0, errors };
   };
 
-  window.APEX_CATALOG = Object.freeze({ catalog, compatibilityRules, checkCompatibility });
+  window.APEX_CATALOG = Object.freeze({ catalog, schema, compatibilityRules, checkCompatibility });
 })();

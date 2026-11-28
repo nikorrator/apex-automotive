@@ -3,33 +3,10 @@
 
   const MAX_PAYLOAD_CHARS = 16000;
   const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-  const TECH_OPTIONS = ['lighting', 'hud', 'audio', 'parking', 'track', 'range'];
-  const CATALOG = Object.freeze({
-    colors: {
-      titan: { color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077' },
-      graphite: { color: 'ГРАФИТ', colorValue: '#152020', shadow: '#050909' },
-      moss: { color: 'МОРСКОЙ МХ', colorValue: '#536d63', shadow: '#192c27' },
-      signal: { color: 'СИГНАЛ', colorValue: '#c9f34a', shadow: '#718c1e' }
-    },
-    wheels: { a: 'AERO / 01', b: 'VECTOR / 02', c: 'CORE / 03' },
-    interiors: {
-      obsidian: { name: 'OBSIDIAN', color: '#172321' },
-      arctic: { name: 'ARCTIC', color: '#dfe9e0' },
-      terra: { name: 'TERRA', color: '#6d4937' },
-      carbon: { name: 'CARBON', color: '#252b2a' }
-    },
-    packages: { signature: 'SIGNATURE', urban: 'URBAN', track: 'TRACK', night: 'NIGHT' },
-    roofs: { standard: 'STANDARD', panoramic: 'PANORAMIC' },
-    details: {
-      signature: 'SIGNATURE LIGHT', stealth: 'STEALTH LIGHT', clear: 'CLEAR GLASS',
-      smoked: 'SMOKED GLASS', 'body-mirror': 'BODY MIRRORS', 'carbon-mirror': 'CARBON MIRRORS'
-    },
-    calipers: {
-      '#c9f34a': 'LIME CALIPERS', '#ed6b55': 'RED CALIPERS',
-      '#e7ede8': 'ICE CALIPERS', '#a7783d': 'BRONZE CALIPERS'
-    },
-    sizes: ['20', '21', '22']
-  });
+  const catalogSource = window.APEX_CATALOG;
+  const CATALOG = catalogSource?.schema;
+  if (!CATALOG) return;
+  const TECH_OPTIONS = CATALOG?.tech || [];
 
   const ALLOWED_KEYS = new Set([
     'schemaVersion', 'modelId', 'trimId', 'colorId', 'color', 'colorValue', 'shadow',
