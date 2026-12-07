@@ -230,7 +230,7 @@
 
     const paintMesh = findNamedMesh(/body|paint|exterior/i);
     const interiorMesh = findNamedMesh(/interior|seat|dashboard/i);
-    const caliperMesh = findNamedMesh(/caliper|brake/i);
+    const caliperMesh = findNamedMesh(/caliper/i);
     const lightMesh = findNamedMesh(/headlight|headlamp|light|lamp|led/i);
     model.userData.paint = cloneColorMaterial(paintMesh);
     model.userData.interior = cloneColorMaterial(interiorMesh);
