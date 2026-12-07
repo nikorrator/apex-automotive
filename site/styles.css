@@ -185,3 +185,16 @@ h1,h2,h3{font-family:var(--heading)}
 .config-preview[data-model="x"] .config-car{transform:scaleX(1.02) scaleY(1.09) translateY(-7px)}
 @media(max-width:560px){.config-model-switch{gap:5px}.config-model-button{padding:10px 7px;column-gap:6px}.config-model-button b{font-size:10px}.config-model-button small{font-size:7px;letter-spacing:.05em}}
 @media(prefers-reduced-motion:reduce){.config-preview .config-car{transition:none}}
+
+/* Distinct, data-driven silhouettes for each APEX model. */
+.config-car .car-model-geometry{display:none}
+.config-car[data-model="one"] [data-model-geometry="one"],
+.config-car[data-model="gt"] [data-model-geometry="gt"],
+.config-car[data-model="x"] [data-model-geometry="x"]{display:inline}
+.config-car .car-roof{fill:none;stroke:#43514d;stroke-width:3}
+.config-car .car-panorama{fill:rgba(201,243,74,.12);stroke:#71817b;stroke-width:1.5}
+.config-car .car-interior{fill:var(--interior-color);opacity:.9}
+.config-car .car-splitter{fill:#25332f}
+.config-car .car-detail{pointer-events:none}
+.config-preview .config-car{transition:opacity .25s ease}
+@media(prefers-reduced-motion:reduce){.config-preview .config-car{transition:none}}
