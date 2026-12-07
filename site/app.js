@@ -206,7 +206,8 @@
   const sizes = $$('.option-pill[data-size]');
   const calipers = $$('.accent-swatch');
   const details = $$('.option-pill[data-detail]');
-  const techInputs = $$('[data-tech]');
+  const techInputs = $('[data-tech]');
+  const presetButtons = $('.config-preset');
   const defaultConfig = { schemaVersion: 2, modelId: 'one', trimId: 'signature', colorId: 'titan', color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', wheel: 'AERO / 01', wheelKey: 'a', interior: 'OBSIDIAN', interiorKey: 'obsidian', interiorColor: '#172321', package: 'SIGNATURE', packageKey: 'signature', roof: 'STANDARD', roofKey: 'standard', size: '21', caliper: 'LIME CALIPERS', caliperValue: '#c9f34a', detail: 'SIGNATURE LIGHT', detailKey: 'signature', tech: ['lighting'] };
   let configState = { ...defaultConfig };
   const configApi = window.APEX_CONFIG_API;
@@ -325,6 +326,15 @@
     configPreview.dataset.interior = configState.interiorKey;
     configPreview.dataset.detail = configState.detailKey;
     configPreview.dataset.lighting = String(configState.tech.includes('lighting'));
+    presetButtons.forEach((button) => {
+      const preset = catalogApi?.presets?.[button.dataset.preset];
+      const candidate = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration }, defaultConfig);
+      const selected = Boolean(candidate && Object.keys(defaultConfig).every((key) => (
+        Array.isArray(candidate[key]) ? candidate[key].join('|') === configState[key].join('|') : candidate[key] === configState[key]
+      )));
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
     setText(configColorName, configState.color);
     setText(configWheelName, configState.wheel);
     setText($('#config-interior-name'), configState.interior);
@@ -394,6 +404,12 @@
   }));
   details.forEach((option) => option.addEventListener('click', () => {
     if (commitConfiguration({ ...configState, detailKey: option.dataset.detail, detail: option.dataset.detailName }, 'detailKey')) setPressed(details, option);
+  }));
+  presetButtons.forEach((button) => button.addEventListener('click', () => {
+    const preset = catalogApi?.presets?.[button.dataset.preset];
+    const nextConfiguration = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration }, defaultConfig);
+    if (!nextConfiguration) { setStatus('Готовая конфигурация недоступна или содержит несовместимые параметры.'); return; }
+    if (commitConfiguration(nextConfiguration, 'preset')) setStatus(`Пресет «${preset.name}» применён.`);
   }));
   techInputs.forEach((input) => input.addEventListener('change', () => {
     const nextTech = techInputs.filter((item) => item.checked).map((item) => item.dataset.tech);
