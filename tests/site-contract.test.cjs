@@ -1,0 +1,34 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const html = read('site/index.html');
+const context = { window: {} };
+vm.runInNewContext(read('site/catalog.js'), context, { filename: 'site/catalog.js' });
+
+const modelIds = Object.keys(context.window.APEX_CATALOG.catalog.models).sort();
+const modelButtons = Array.from(html.matchAll(/data-model="([^"]+)"/g), (match) => match[1]);
+assert.deepEqual([...new Set(modelButtons)].sort(), modelIds, 'HTML model buttons must match catalog model IDs');
+for (const modelId of modelIds) {
+  assert.equal(modelButtons.filter((id) => id === modelId).length, 2, `${modelId} must appear in both model and configurator selectors`);
+  assert.ok(context.window.APEX_CATALOG.catalog.modelDefaults[modelId], `${modelId} must have a default build`);
+}
+
+const stepButtons = Array.from(html.matchAll(/data-config-step-button="([^"]+)"/g), (match) => match[1]).sort();
+const stepPanels = [...new Set(Array.from(html.matchAll(/data-config-step="([^"]+)"/g), (match) => match[1]))].sort();
+assert.deepEqual(stepButtons, stepPanels, 'Every configurator step must have a matching panel');
+
+const requiredScripts = ['catalog.js', 'configuration.js', 'pricing.js', 'configuration-storage.js', 'app.js', 'showroom.js'];
+const scriptPositions = requiredScripts.map((name) => html.indexOf(`src="${name}"`));
+assert.ok(scriptPositions.every((position) => position >= 0), 'All required application scripts must be loaded');
+assert.deepEqual([...scriptPositions].sort((a, b) => a - b), scriptPositions, 'Application scripts must preserve dependency order');
+
+for (const id of ['config-preview', 'config-preview-model', 'config-summary', 'config-price-total']) {
+  assert.ok(html.includes(`id="${id}"`), `Missing required configurator element: ${id}`);
+}
+
+console.log('site contract tests: PASS');
