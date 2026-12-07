@@ -140,6 +140,10 @@
     const model = models[key];
     if (!model) return;
     currentKey = key;
+    if (configState && configState.modelId !== key) {
+      const nextModelConfig = getModelDefaultConfig(key);
+      if (nextModelConfig) commitConfiguration(nextModelConfig, 'modelId');
+    }
 
     setText(fields.number, model.number);
     setText(fields.name, model.name);
@@ -226,6 +230,11 @@
   const catalogApi = window.APEX_CATALOG;
   const pricingApi = window.APEX_PRICING;
   const storageApi = window.APEX_STORAGE;
+  const getModelDefaultConfig = (modelId) => {
+    const modelDefaults = catalogApi?.catalog?.modelDefaults?.[modelId];
+    if (!modelDefaults || !models[modelId]) return null;
+    return configApi?.normalizeConfig({ ...defaultConfig, ...modelDefaults, modelId }, defaultConfig) || null;
+  };
   let configurationRevision = 0;
 
   const setPressed = (items, active) => items.forEach((item) => {
@@ -243,6 +252,7 @@
     const compatibility = catalogApi?.checkCompatibility(normalized);
     if (compatibility && !compatibility.valid) { setStatus(compatibility.errors[0].message); return false; }
     configState = normalized;
+    if (normalized.modelId !== currentKey) renderModel(normalized.modelId, { animate: true });
     renderConfiguration({ changedPaths: [changedPath] });
     return true;
   };
@@ -261,7 +271,7 @@
     return current.toString();
   };
   const configText = () => [
-    `APEX ONE / ${configState.package}`,
+    `${models[configState.modelId]?.name || 'APEX ONE'} / ${configState.package}`,
     `Кузов: ${configState.color}`,
     `Диски: ${configState.wheel} / ${configState.size}″`,
     `Интерьер: ${configState.interior}`,
@@ -331,6 +341,9 @@
     configPreview.style.setProperty('--car-shadow', configState.shadow);
     configPreview.style.setProperty('--interior-color', configState.interiorColor);
     configPreview.style.setProperty('--caliper-color', configState.caliperValue);
+    configPreview.dataset.model = configState.modelId;
+    configPreview.setAttribute('aria-label', `Стилизованное превью ${models[configState.modelId]?.name || 'APEX'}`);
+    setText($('#config-preview-model'), `${models[configState.modelId]?.name || 'APEX'} / CUSTOM`);
     configPreview.dataset.wheel = configState.wheelKey;
     configPreview.dataset.package = configState.packageKey;
     configPreview.dataset.roof = configState.roofKey;
@@ -340,7 +353,7 @@
     configPreview.dataset.lighting = String(configState.tech.includes('lighting'));
     presetButtons.forEach((button) => {
       const preset = catalogApi?.presets?.[button.dataset.preset];
-      const candidate = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration }, defaultConfig);
+      const candidate = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration, modelId: configState.modelId }, defaultConfig);
       const selected = Boolean(candidate && Object.keys(defaultConfig).every((key) => (
         Array.isArray(candidate[key]) ? candidate[key].join('|') === configState[key].join('|') : candidate[key] === configState[key]
       )));
@@ -419,7 +432,7 @@
   }));
   presetButtons.forEach((button) => button.addEventListener('click', () => {
     const preset = catalogApi?.presets?.[button.dataset.preset];
-    const nextConfiguration = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration }, defaultConfig);
+    const nextConfiguration = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration, modelId: configState.modelId }, defaultConfig);
     if (!nextConfiguration) { setStatus('Готовая конфигурация недоступна или содержит несовместимые параметры.'); return; }
     if (commitConfiguration(nextConfiguration, 'preset')) setStatus(`Пресет «${preset.name}» применён.`);
   }));
@@ -428,16 +441,17 @@
     if (!commitConfiguration({ ...configState, tech: nextTech }, 'tech')) input.checked = !input.checked;
   }));
   $('#config-reset')?.addEventListener('click', () => {
-    configState = { ...defaultConfig };
-    setPressed(swatches, swatches[0]); selectBy(wheelOptions, 'wheel', defaultConfig.wheelKey); selectBy(interiors, 'interior', defaultConfig.interiorKey); selectBy(packages, 'package', defaultConfig.packageKey); selectBy(roofs, 'roof', defaultConfig.roofKey); selectBy(sizes, 'size', defaultConfig.size); setPressed(calipers, calipers[0]); selectBy(details, 'detail', defaultConfig.detailKey);
-    techInputs.forEach((input) => { input.checked = defaultConfig.tech.includes(input.dataset.tech); });
-    renderConfiguration(); setStatus('Конфигурация сброшена.');
+    const resetConfig = getModelDefaultConfig(currentKey) || { ...defaultConfig };
+    configState = resetConfig;
+    selectBy(swatches, 'colorName', resetConfig.color); selectBy(wheelOptions, 'wheel', resetConfig.wheelKey); selectBy(interiors, 'interior', resetConfig.interiorKey); selectBy(packages, 'package', resetConfig.packageKey); selectBy(roofs, 'roof', resetConfig.roofKey); selectBy(sizes, 'size', resetConfig.size); setPressed(calipers, calipers.find((item) => item.dataset.caliper === resetConfig.caliperValue) || calipers[0]); selectBy(details, 'detail', resetConfig.detailKey);
+    techInputs.forEach((input) => { input.checked = resetConfig.tech.includes(input.dataset.tech); });
+    renderConfiguration(); setStatus('Конфигурация текущей модели сброшена.');
   });
   $('#config-copy')?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(configText()); setStatus('Спецификация скопирована.'); } catch (error) { setStatus('Скопируйте спецификацию вручную: буфер недоступен.'); }
   });
   $('#config-save')?.addEventListener('click', () => {
-    const name = window.prompt('Название сборки:', `APEX ONE / ${configState.package}`);
+    const name = window.prompt('Название сборки:', `${models[configState.modelId]?.name || 'APEX'} / ${configState.package}`);
     const saved = name && storageApi?.save(name, configState);
     if (saved) { setStatus(`Сборка «${saved.name}» сохранена.`); renderSavedConfigurations(); } else if (name !== null) setStatus('Сохранение не выполнено. Проверьте название или доступность localStorage.');
   });
@@ -453,12 +467,12 @@
     if (!printWindow) { setStatus('Печать не открыта: разрешите всплывающие окна для отчёта.'); return; }
     const report = printWindow.document;
     report.documentElement.lang = 'ru';
-    report.title = 'APEX ONE — спецификация конфигурации';
+    report.title = `${models[configState.modelId]?.name || 'APEX'} — спецификация конфигурации`;
     const style = report.createElement('style');
     style.textContent = '@page{size:A4;margin:18mm}body{font-family:Arial,sans-serif;color:#172321;line-height:1.45}h1{font-size:25px;margin:0 0 5px}h2{font-size:14px;margin:24px 0 8px;border-bottom:1px solid #cbd5cf;padding-bottom:5px}.meta{color:#60716a;font-size:11px}.warning{margin:16px 0;padding:10px;background:#eef4e8;color:#4f651d;font-size:11px}table{width:100%;border-collapse:collapse;font-size:12px}td{padding:7px 0;border-bottom:1px solid #dce4de}td:last-child{text-align:right;font-weight:700}.total{font-size:18px;text-align:right;margin-top:15px;color:#506c12}';
     report.head.append(style);
     const body = report.body;
-    const heading = report.createElement('h1'); heading.textContent = 'APEX ONE / конфигурация'; body.append(heading);
+    const heading = report.createElement('h1'); heading.textContent = `${models[configState.modelId]?.name || 'APEX'} / конфигурация`; body.append(heading);
     const meta = report.createElement('p'); meta.className = 'meta'; meta.textContent = `Сформировано: ${new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' }).format(new Date())}`; body.append(meta);
     const warning = report.createElement('p'); warning.className = 'warning'; warning.textContent = 'Демонстрационный отчёт. Значения стоимости учебные, не являются коммерческим предложением.'; body.append(warning);
     const configHeading = report.createElement('h2'); configHeading.textContent = 'Выбранные параметры'; body.append(configHeading);
@@ -512,5 +526,5 @@
   renderSavedConfigurations();
 
   // Синхронизирует уже заполненный HTML с данными и оставляет ONE безопасным fallback.
-  renderModel(models[currentKey] ? currentKey : modelKeys[0]);
+  renderModel(models[configState.modelId] ? configState.modelId : modelKeys[0]);
 })();
