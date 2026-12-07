@@ -177,11 +177,16 @@
     configuredAccent = configuration.caliperValue || null;
     configuredInterior = configuration.interiorColor || null;
     configuredLighting = configuration.tech?.includes('lighting') !== false;
-    if (configuredPaint) car.userData.paint.color.set(configuredPaint);
-    if (configuredAccent) car.userData.light.color.set(configuredAccent);
-    if (configuredInterior && car.userData.interior) car.userData.interior.color.set(configuredInterior);
-    car.userData.light.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35;
-    headlamps.forEach((lamp) => { lamp.material.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35; });
+    if (configuredPaint && car.userData.paint?.color) car.userData.paint.color.set(configuredPaint);
+    if (configuredAccent && car.userData.light?.color) {
+      car.userData.light.color.set(configuredAccent);
+      car.userData.light.emissive?.set(configuredAccent);
+    }
+    if (configuredInterior && car.userData.interior?.color) car.userData.interior.color.set(configuredInterior);
+    if (car.userData.light && 'emissiveIntensity' in car.userData.light) {
+      car.userData.light.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35;
+    }
+    headlamps.forEach((lamp) => { if (lamp.material?.emissiveIntensity !== undefined) lamp.material.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35; });
   };
 
   const loadOptimizedModel = async () => {
@@ -204,12 +209,34 @@
       node.receiveShadow = true;
       meshes.push(node);
     });
-    const paintMesh = meshes.find((mesh) => /body|paint|exterior/i.test(mesh.name)) || meshes[0];
-    const interiorMesh = meshes.find((mesh) => /interior|seat|dashboard/i.test(mesh.name));
-    const lightMesh = meshes.find((mesh) => /light|lamp|led/i.test(mesh.name));
-    model.userData.paint = paintMesh?.material?.color ? paintMesh.material : new THREE.MeshPhysicalMaterial({ color: 0xd8dde0, metalness: 0.72, roughness: 0.22, clearcoat: 1 });
-    model.userData.interior = interiorMesh?.material?.color ? interiorMesh.material : null;
-    model.userData.light = lightMesh?.material?.color ? lightMesh.material : model.userData.paint;
+
+    const findNamedMesh = (pattern) => meshes.find((mesh) => pattern.test(mesh.name)) || null;
+    const cloneColorMaterial = (mesh) => {
+      if (!mesh) return null;
+      const materials = Array.isArray(mesh.material) ? [...mesh.material] : [mesh.material];
+      const index = materials.findIndex((material) => material?.color);
+      if (index < 0) return null;
+      const material = materials[index].clone();
+      if (Array.isArray(mesh.material)) {
+        materials[index] = material;
+        mesh.material = materials;
+      } else {
+        mesh.material = material;
+      }
+      return material;
+    };
+
+    const paintMesh = findNamedMesh(/body|paint|exterior/i);
+    const interiorMesh = findNamedMesh(/interior|seat|dashboard/i);
+    const lightMesh = findNamedMesh(/headlight|headlamp|light|lamp|led/i);
+    model.userData.paint = cloneColorMaterial(paintMesh);
+    model.userData.interior = cloneColorMaterial(interiorMesh);
+    model.userData.light = cloneColorMaterial(lightMesh);
+    model.userData.materialSupport = {
+      paint: Boolean(model.userData.paint),
+      interior: Boolean(model.userData.interior),
+      lighting: Boolean(model.userData.light)
+    };
     model.userData.optimizedModelUrl = optimizedModelUrl;
     return model;
   };
@@ -227,11 +254,13 @@
       light.color.set(index === 0 ? profile.key : profile.fill);
       animate(light, { intensity: index === 0 ? (activeScene === 'night' ? 2.1 : 4.4) : 2.2 });
     });
-    car.userData.paint.color.set(configuredPaint || (profile.accent === 0xc9f34a ? 0xd8dde0 : profile.accent));
-    car.userData.light.color.set(configuredAccent || profile.accent);
-    car.userData.light.emissive.set(configuredAccent || profile.accent);
-    car.userData.light.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 7 : 3.8) : 0.35;
-    headlamps.forEach((lamp) => { lamp.material.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35; });
+    if (car.userData.paint?.color) car.userData.paint.color.set(configuredPaint || (profile.accent === 0xc9f34a ? 0xd8dde0 : profile.accent));
+    if (car.userData.light?.color) car.userData.light.color.set(configuredAccent || profile.accent);
+    if (car.userData.light?.emissive) car.userData.light.emissive.set(configuredAccent || profile.accent);
+    if (car.userData.light && 'emissiveIntensity' in car.userData.light) {
+      car.userData.light.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 7 : 3.8) : 0.35;
+    }
+    headlamps.forEach((lamp) => { if (lamp.material?.emissiveIntensity !== undefined) lamp.material.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35; });
     if (meter) meter.style.width = profile.meter;
     if (sceneLabel) sceneLabel.textContent = profile.label;
     if (cameraLabel) cameraLabel.textContent = profile.camera;
