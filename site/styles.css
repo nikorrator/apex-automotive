@@ -157,3 +157,13 @@ h1,h2,h3{font-family:var(--heading)}
 .config-preset:hover,.config-preset.is-active{border-color:var(--lime);background:rgba(201,243,74,.09);color:#f0f5ee}
 .config-preset.is-active small{color:var(--lime)}
 @media(max-width:560px){.config-preset-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Manual configurator steps */
+.config-step-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:26px;padding-bottom:15px;border-bottom:1px solid rgba(223,239,228,.16)}
+.config-step-button{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 5px;border:0;border-bottom:2px solid transparent;background:transparent;color:#7f9389;font-size:8px;font-weight:800;letter-spacing:.08em;text-align:left;white-space:nowrap;cursor:pointer;transition:color .2s,border-color .2s}
+.config-step-button span{color:#60766a;font-size:8px}
+.config-step-button:hover,.config-step-button.is-active{border-bottom-color:var(--lime);color:#eef2eb}
+.config-step-button.is-active span{color:var(--lime)}
+.config-control-block[hidden],.config-control-row[hidden]{display:none!important}
+@media(max-width:560px){.config-step-nav{gap:2px}.config-step-button{flex-direction:column;align-items:flex-start;gap:4px;padding-inline:3px;font-size:7px;letter-spacing:.04em}}
