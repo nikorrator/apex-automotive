@@ -237,6 +237,22 @@
     if (!modelDefaults || !models[modelId]) return null;
     return configApi?.normalizeConfig({ ...defaultConfig, ...modelDefaults, modelId }, defaultConfig) || null;
   };
+  const buildModelPreset = (preset, modelId) => {
+    const defaults = getModelDefaultConfig(modelId);
+    const allowed = catalogApi?.catalog?.modelOptions?.[modelId];
+    if (!preset || !defaults || !allowed || !allowed.packages.includes(preset.configuration.packageKey)) return null;
+    const candidate = { ...defaults, ...preset.configuration, modelId };
+    const optionGroups = [
+      ['colorId', 'colors'], ['wheelKey', 'wheels'], ['interiorKey', 'interiors'],
+      ['roofKey', 'roofs'], ['detailKey', 'details'], ['caliperValue', 'calipers'], ['size', 'sizes']
+    ];
+    optionGroups.forEach(([key, group]) => {
+      if (!allowed[group].includes(String(candidate[key]))) candidate[key] = defaults[key];
+    });
+    candidate.tech = (preset.configuration.tech || []).filter((id) => allowed.tech.includes(id));
+    const normalized = configApi?.normalizeConfig(candidate, defaults);
+    return normalized && catalogApi.checkCompatibility(normalized).valid ? normalized : null;
+  };
   let configurationRevision = 0;
 
   const setPressed = (items, active) => items.forEach((item) => {
@@ -383,7 +399,7 @@
     configPreview.dataset.lighting = String(configState.tech.includes('lighting'));
     presetButtons.forEach((button) => {
       const preset = catalogApi?.presets?.[button.dataset.preset];
-      const candidate = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration, modelId: configState.modelId }, defaultConfig);
+      const candidate = buildModelPreset(preset, configState.modelId);
       const compatible = Boolean(candidate && catalogApi.checkCompatibility(candidate).valid);
       button.disabled = !compatible;
       button.setAttribute('aria-disabled', String(!compatible));
@@ -466,7 +482,7 @@
   }));
   presetButtons.forEach((button) => button.addEventListener('click', () => {
     const preset = catalogApi?.presets?.[button.dataset.preset];
-    const nextConfiguration = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration, modelId: configState.modelId }, defaultConfig);
+    const nextConfiguration = buildModelPreset(preset, configState.modelId);
     if (!nextConfiguration) { setStatus('Готовая конфигурация недоступна или содержит несовместимые параметры.'); return; }
     if (commitConfiguration(nextConfiguration, 'preset')) setStatus(`Пресет «${preset.name}» применён.`);
   }));
