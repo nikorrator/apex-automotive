@@ -19,6 +19,12 @@ assert.equal(valid.schemaVersion, 2);
 assert.equal(valid.modelId, 'one');
 assert.deepEqual(Array.from(valid.tech), ['lighting']);
 
+for (const [id, preset] of Object.entries(context.window.APEX_CATALOG.presets)) {
+  const normalized = api.normalizeConfig({ ...fallback, ...preset.configuration }, fallback);
+  assert.ok(normalized, `preset ${id} must normalize`);
+  assert.equal(context.window.APEX_CATALOG.checkCompatibility(normalized).valid, true, `preset ${id} must be compatible`);
+}
+
 assert.equal(api.normalizeConfig({ ...fallback, color: '<img src=x onerror=alert(1)>' }, fallback).color, 'ТИТАН');
 assert.equal(api.normalizeConfig({ ...fallback, unknown: 'unexpected' }, fallback), null);
 assert.equal(api.normalizeConfig({ ...fallback, size: '999' }, fallback), null);
