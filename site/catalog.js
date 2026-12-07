@@ -3,6 +3,16 @@
 
   const catalog = {
     model: { id: 'one', name: 'APEX ONE', basePriceCents: 10000000, priceMode: 'demo' },
+    models: {
+      one: { id: 'one', name: 'APEX ONE', basePriceCents: 10000000, priceMode: 'demo' },
+      gt: { id: 'gt', name: 'APEX GT', basePriceCents: 14000000, priceMode: 'demo' },
+      x: { id: 'x', name: 'APEX X', basePriceCents: 12000000, priceMode: 'demo' }
+    },
+    modelDefaults: {
+      one: { colorId: 'titan', wheelKey: 'a', interiorKey: 'obsidian', packageKey: 'signature', roofKey: 'standard', size: '21', caliperValue: '#c9f34a', detailKey: 'signature', tech: ['lighting'] },
+      gt: { colorId: 'graphite', wheelKey: 'b', interiorKey: 'terra', packageKey: 'signature', roofKey: 'panoramic', size: '21', caliperValue: '#ed6b55', detailKey: 'carbon-mirror', tech: ['lighting', 'audio', 'range'] },
+      x: { colorId: 'moss', wheelKey: 'a', interiorKey: 'arctic', packageKey: 'urban', roofKey: 'panoramic', size: '20', caliperValue: '#a7783d', detailKey: 'body-mirror', tech: ['lighting', 'parking', 'range'] }
+    },
     colors: {
       titan: { color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', priceCents: 0 },
       graphite: { color: 'ГРАФИТ', colorValue: '#152020', shadow: '#050909', priceCents: 65000 },
