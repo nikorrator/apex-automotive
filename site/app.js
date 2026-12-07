@@ -247,6 +247,14 @@
     const active = items.find((item) => item.dataset[attribute] === value);
     if (active) setPressed(items, active);
   };
+  const setOptionAvailability = (items, isAllowed, modelName, optionLabel) => {
+    items.forEach((item) => {
+      const allowed = isAllowed(item);
+      item.disabled = !allowed;
+      item.setAttribute('aria-disabled', String(!allowed));
+      item.title = allowed ? '' : `${optionLabel} недоступны для ${modelName}`;
+    });
+  };
   const setStatus = (message) => setText(configStatus, message);
   const commitConfiguration = (nextState, changedPath) => {
     const normalized = configApi?.normalizeConfig(nextState, defaultConfig);
@@ -336,6 +344,22 @@
       configState = { ...defaultConfig };
       setStatus(`Конфигурация восстановлена: ${compatibility.errors[0].message}`);
     }
+    const modelOptions = catalogApi.catalog.modelOptions[configState.modelId];
+    const modelName = models[configState.modelId]?.name || 'этой модели';
+    const colorIdFor = (item) => Object.entries(catalogApi.catalog.colors).find(([, color]) => color.colorValue === item.dataset.color)?.[0];
+    setOptionAvailability(swatches, (item) => modelOptions.colors.includes(colorIdFor(item)), modelName, 'Этот цвет');
+    setOptionAvailability(wheelOptions, (item) => modelOptions.wheels.includes(item.dataset.wheel), modelName, 'Этот дизайн дисков');
+    setOptionAvailability(interiors, (item) => modelOptions.interiors.includes(item.dataset.interior), modelName, 'Этот интерьер');
+    setOptionAvailability(packages, (item) => modelOptions.packages.includes(item.dataset.package), modelName, 'Этот пакет');
+    setOptionAvailability(roofs, (item) => modelOptions.roofs.includes(item.dataset.roof), modelName, 'Этот вариант крыши');
+    setOptionAvailability(sizes, (item) => modelOptions.sizes.includes(item.dataset.size), modelName, 'Этот размер дисков');
+    setOptionAvailability(calipers, (item) => modelOptions.calipers.includes(item.dataset.caliper), modelName, 'Этот цвет суппортов');
+    setOptionAvailability(details, (item) => modelOptions.details.includes(item.dataset.detail), modelName, 'Эта внешняя деталь');
+    setOptionAvailability(techInputs, (item) => modelOptions.tech.includes(item.dataset.tech), modelName, 'Эта технология');
+    techInputs.forEach((input) => {
+      const label = input.closest('label');
+      if (label) label.title = input.disabled ? `Недоступно для ${modelName}` : '';
+    });
     const actualChangedPaths = changedPaths.length ? [...changedPaths] : Object.keys(configState).filter((key) => {
       const before = previousConfiguration[key];
       const after = configState[key];
@@ -360,6 +384,10 @@
     presetButtons.forEach((button) => {
       const preset = catalogApi?.presets?.[button.dataset.preset];
       const candidate = preset && configApi?.normalizeConfig({ ...defaultConfig, ...preset.configuration, modelId: configState.modelId }, defaultConfig);
+      const compatible = Boolean(candidate && catalogApi.checkCompatibility(candidate).valid);
+      button.disabled = !compatible;
+      button.setAttribute('aria-disabled', String(!compatible));
+      button.title = compatible ? '' : `Пресет недоступен для ${models[configState.modelId]?.name || 'этой модели'}`;
       const selected = Boolean(candidate && Object.keys(defaultConfig).every((key) => (
         Array.isArray(candidate[key]) ? candidate[key].join('|') === configState[key].join('|') : candidate[key] === configState[key]
       )));
