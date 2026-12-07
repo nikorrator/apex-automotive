@@ -196,3 +196,9 @@ h1,h2,h3{font-family:var(--heading)}
 .config-car .car-detail{pointer-events:none}
 .config-preview .config-car{transition:opacity .25s ease}
 @media(prefers-reduced-motion:reduce){.config-preview .config-car{transition:none}}
+
+/* Model-specific unavailable options remain visible but cannot be selected. */
+.config-controls button:disabled,.config-tech-options input:disabled{opacity:.32;cursor:not-allowed;filter:saturate(.35)}
+.config-controls button:disabled:hover{border-color:var(--line);background:transparent;color:inherit}
+.config-tech-options label:has(input:disabled){opacity:.38;cursor:not-allowed}
+.config-tech-options input:disabled{accent-color:#66736e}
