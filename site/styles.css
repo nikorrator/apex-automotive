@@ -169,3 +169,19 @@ h1,h2,h3{font-family:var(--heading)}
 @media(max-width:560px){.config-step-nav{gap:2px}.config-step-button{flex-direction:column;align-items:flex-start;gap:4px;padding-inline:3px;font-size:7px;letter-spacing:.04em}}
 
 .car-mirror{fill:var(--car-color);stroke:#43514d;stroke-width:2;transition:fill .3s,stroke .3s}
+
+
+/* Multi-model configurator */
+.config-model-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 24px}
+.config-model-switch-label{grid-column:1/-1;color:#84968d;font-size:9px;font-weight:800;letter-spacing:.16em}
+.config-model-button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;row-gap:4px;min-width:0;padding:13px 15px;border:1px solid rgba(223,239,228,.16);background:rgba(255,255,255,.015);color:#9aaba2;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+.config-model-button>span{grid-row:1/3;color:#71857a;font-size:9px}
+.config-model-button b{font:800 12px/1.1 var(--heading);letter-spacing:.06em}
+.config-model-button small{color:#71857a;font-size:8px;letter-spacing:.12em}
+.config-model-button:hover,.config-model-button.is-active{border-color:var(--lime);background:rgba(201,243,74,.07);color:#f0f5ee}
+.config-model-button.is-active>span,.config-model-button.is-active small{color:var(--lime)}
+.config-preview .config-car{transition:transform .45s ease}
+.config-preview[data-model="gt"] .config-car{transform:scaleX(1.06) scaleY(.94)}
+.config-preview[data-model="x"] .config-car{transform:scaleX(1.02) scaleY(1.09) translateY(-7px)}
+@media(max-width:560px){.config-model-switch{gap:5px}.config-model-button{padding:10px 7px;column-gap:6px}.config-model-button b{font-size:10px}.config-model-button small{font-size:7px;letter-spacing:.05em}}
+@media(prefers-reduced-motion:reduce){.config-preview .config-car{transition:none}}
