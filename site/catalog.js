@@ -38,6 +38,25 @@
     }
   };
 
+  const presets = {
+    signature: {
+      name: 'SIGNATURE / ORIGINAL',
+      configuration: { colorId: 'titan', wheelKey: 'a', interiorKey: 'obsidian', packageKey: 'signature', roofKey: 'standard', size: '21', caliperValue: '#c9f34a', detailKey: 'signature', tech: ['lighting'] }
+    },
+    urban: {
+      name: 'URBAN / DAILY',
+      configuration: { colorId: 'graphite', wheelKey: 'a', interiorKey: 'arctic', packageKey: 'urban', roofKey: 'standard', size: '21', caliperValue: '#e7ede8', detailKey: 'body-mirror', tech: ['lighting', 'audio', 'parking', 'range'] }
+    },
+    track: {
+      name: 'TRACK / PERFORMANCE',
+      configuration: { colorId: 'signal', wheelKey: 'c', interiorKey: 'carbon', packageKey: 'track', roofKey: 'standard', size: '22', caliperValue: '#ed6b55', detailKey: 'stealth', tech: ['lighting', 'audio', 'track'] }
+    },
+    night: {
+      name: 'NIGHT / STEALTH',
+      configuration: { colorId: 'moss', wheelKey: 'b', interiorKey: 'obsidian', packageKey: 'night', roofKey: 'standard', size: '21', caliperValue: '#a7783d', detailKey: 'smoked', tech: ['lighting', 'hud', 'audio'] }
+    }
+  };
+
   const compatibilityRules = [
     { id: 'size-22-package', when: (c) => c.size === '22' && !['signature', 'track'].includes(c.packageKey), message: 'Размер 22″ доступен только для пакетов SIGNATURE и TRACK.' },
     { id: 'wheel-core-size', when: (c) => c.wheelKey === 'c' && c.size !== '22', message: 'Диски CORE / 03 требуют размер 22″.' },
@@ -63,5 +82,5 @@
     return { valid: errors.length === 0, errors };
   };
 
-  window.APEX_CATALOG = Object.freeze({ catalog, schema, compatibilityRules, checkCompatibility });
+  window.APEX_CATALOG = Object.freeze({ catalog, schema, presets, compatibilityRules, checkCompatibility });
 })();
