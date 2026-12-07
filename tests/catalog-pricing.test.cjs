@@ -25,6 +25,12 @@ assert.equal(catalog.checkCompatibility({ ...base, tech: ['lighting', 'track'] }
 assert.equal(catalog.checkCompatibility({ ...base, packageKey: 'track', tech: ['lighting', 'parking'] }).valid, false);
 assert.equal(catalog.checkCompatibility({ ...base, roofKey: 'panoramic', detailKey: 'smoked' }).valid, false);
 
+assert.equal(catalog.checkCompatibility({ ...base, modelId: 'gt', wheelKey: 'a' }).valid, false);
+assert.equal(catalog.checkCompatibility({ ...base, modelId: 'gt', packageKey: 'urban' }).valid, false);
+assert.equal(catalog.checkCompatibility({ ...base, modelId: 'x', tech: ['lighting', 'track'] }).valid, false);
+assert.equal(catalog.checkCompatibility({ ...base, modelId: 'x', size: '22' }).valid, false);
+assert.equal(catalog.checkCompatibility({ ...base, modelId: 'x', wheelKey: 'a', size: '20' }).valid, true);
+
 const first = pricing.calculatePrice(base);
 assert.equal(first.available, true);
 assert.equal(first.demo, true);
