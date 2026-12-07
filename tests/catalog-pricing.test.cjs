@@ -16,6 +16,9 @@ const base = {
 };
 
 assert.equal(catalog.checkCompatibility(base).valid, true);
+for (const [id, preset] of Object.entries(catalog.presets)) {
+  assert.equal(catalog.checkCompatibility({ ...base, ...preset.configuration }).valid, true, `preset ${id} must be compatible`);
+}
 assert.equal(catalog.checkCompatibility({ ...base, size: '22', packageKey: 'urban' }).valid, false);
 assert.equal(catalog.checkCompatibility({ ...base, wheelKey: 'c' }).valid, false);
 assert.equal(catalog.checkCompatibility({ ...base, tech: ['lighting', 'track'] }).valid, false);
