@@ -31,4 +31,15 @@ for (const id of ['config-preview', 'config-preview-model', 'config-summary', 'c
   assert.ok(html.includes(`id="${id}"`), `Missing required configurator element: ${id}`);
 }
 
+
+const geometryIds = Array.from(html.matchAll(/data-model-geometry="([^"]+)"/g), (match) => match[1]);
+assert.deepEqual([...new Set(geometryIds)].sort(), modelIds, 'SVG preview must provide one distinct silhouette per catalog model');
+assert.equal(geometryIds.length, modelIds.length, 'Each model silhouette must be declared exactly once');
+const svgOpen = html.match(/<svg class="config-car"[^>]*data-model="([^"]+)"/);
+assert.equal(svgOpen?.[1], 'one', 'SVG preview must have a valid initial model');
+const styles = read('site/styles.css');
+for (const modelId of modelIds) {
+  assert.ok(styles.includes(`[data-model-geometry="${modelId}"]`), `Missing SVG visibility rule for ${modelId}`);
+}
+
 console.log('site contract tests: PASS');
