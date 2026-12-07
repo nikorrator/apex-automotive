@@ -30,6 +30,15 @@ assert.equal(first.available, true);
 assert.equal(first.demo, true);
 assert.equal(Number.isSafeInteger(first.totalCents), true);
 assert.equal(first.totalCents, 10000000);
+const gtPrice = pricing.calculatePrice({ ...base, modelId: 'gt' });
+const xPrice = pricing.calculatePrice({ ...base, modelId: 'x' });
+assert.equal(gtPrice.totalCents - first.totalCents, 4000000);
+assert.equal(xPrice.totalCents - first.totalCents, 2000000);
+assert.equal(gtPrice.demo, true);
+assert.equal(xPrice.demo, true);
+for (const [modelId, defaults] of Object.entries(catalog.catalog.modelDefaults)) {
+  assert.equal(catalog.checkCompatibility({ ...base, ...defaults }).valid, true, `default build for ${modelId} must be compatible`);
+}
 const upgraded = pricing.calculatePrice({ ...base, colorId: 'signal', wheelKey: 'b', interiorKey: 'carbon', packageKey: 'track', tech: ['lighting', 'audio', 'track'] });
 assert.equal(upgraded.available, true);
 assert.ok(upgraded.totalCents > first.totalCents);
