@@ -108,6 +108,7 @@
     const tire = new THREE.MeshStandardMaterial({ color: 0x050909, metalness: 0.05, roughness: 0.92 });
     const rim = new THREE.MeshStandardMaterial({ color: 0xc1cec7, metalness: 0.88, roughness: 0.2 });
     const interior = new THREE.MeshStandardMaterial({ color: 0x172321, metalness: 0.18, roughness: 0.5 });
+    const caliper = new THREE.MeshStandardMaterial({ color: 0xc9f34a, metalness: 0.35, roughness: 0.45 });
     const light = new THREE.MeshStandardMaterial({ color: 0xc9f34a, emissive: 0xc9f34a, emissiveIntensity: 3.8 });
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.7, 1.75), paint);
@@ -152,6 +153,9 @@
         hub.rotation.x = Math.PI / 2;
         hub.position.copy(wheel.position);
         group.add(hub);
+        const brakeCaliper = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.3, 0.32), caliper);
+        brakeCaliper.position.set(x + (x > 0 ? 0.34 : -0.34), 0.82, side * 0.92);
+        group.add(brakeCaliper);
         wheelMeshes.push(hub);
       });
     });
@@ -167,6 +171,7 @@
     group.userData.paint = paint;
     group.userData.glass = glass;
     group.userData.interior = interior;
+    group.userData.caliper = caliper;
     group.userData.light = light;
     return group;
   };
@@ -178,10 +183,7 @@
     configuredInterior = configuration.interiorColor || null;
     configuredLighting = configuration.tech?.includes('lighting') !== false;
     if (configuredPaint && car.userData.paint?.color) car.userData.paint.color.set(configuredPaint);
-    if (configuredAccent && car.userData.light?.color) {
-      car.userData.light.color.set(configuredAccent);
-      car.userData.light.emissive?.set(configuredAccent);
-    }
+    if (configuredAccent && car.userData.caliper?.color) car.userData.caliper.color.set(configuredAccent);
     if (configuredInterior && car.userData.interior?.color) car.userData.interior.color.set(configuredInterior);
     if (car.userData.light && 'emissiveIntensity' in car.userData.light) {
       car.userData.light.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 8 : 3.8) : 0.35;
@@ -228,13 +230,16 @@
 
     const paintMesh = findNamedMesh(/body|paint|exterior/i);
     const interiorMesh = findNamedMesh(/interior|seat|dashboard/i);
+    const caliperMesh = findNamedMesh(/caliper|brake/i);
     const lightMesh = findNamedMesh(/headlight|headlamp|light|lamp|led/i);
     model.userData.paint = cloneColorMaterial(paintMesh);
     model.userData.interior = cloneColorMaterial(interiorMesh);
+    model.userData.caliper = cloneColorMaterial(caliperMesh);
     model.userData.light = cloneColorMaterial(lightMesh);
     model.userData.materialSupport = {
       paint: Boolean(model.userData.paint),
       interior: Boolean(model.userData.interior),
+      calipers: Boolean(model.userData.caliper),
       lighting: Boolean(model.userData.light)
     };
     model.userData.optimizedModelUrl = optimizedModelUrl;
@@ -255,8 +260,8 @@
       animate(light, { intensity: index === 0 ? (activeScene === 'night' ? 2.1 : 4.4) : 2.2 });
     });
     if (car.userData.paint?.color) car.userData.paint.color.set(configuredPaint || (profile.accent === 0xc9f34a ? 0xd8dde0 : profile.accent));
-    if (car.userData.light?.color) car.userData.light.color.set(configuredAccent || profile.accent);
-    if (car.userData.light?.emissive) car.userData.light.emissive.set(configuredAccent || profile.accent);
+    if (car.userData.light?.color) car.userData.light.color.set(profile.accent);
+    if (car.userData.light?.emissive) car.userData.light.emissive.set(profile.accent);
     if (car.userData.light && 'emissiveIntensity' in car.userData.light) {
       car.userData.light.emissiveIntensity = configuredLighting ? (activeScene === 'night' ? 7 : 3.8) : 0.35;
     }
