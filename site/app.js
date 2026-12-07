@@ -141,7 +141,7 @@
     if (!model) return;
     currentKey = key;
     if (configState && configState.modelId !== key) {
-      const nextModelConfig = getModelDefaultConfig(key);
+      const nextModelConfig = modelConfigurations.get(key) || getModelDefaultConfig(key);
       if (nextModelConfig) commitConfiguration(nextModelConfig, 'modelId');
     }
 
@@ -226,6 +226,7 @@
   setConfigStep('exterior');
   const defaultConfig = { schemaVersion: 2, modelId: 'one', trimId: 'signature', colorId: 'titan', color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', wheel: 'AERO / 01', wheelKey: 'a', interior: 'OBSIDIAN', interiorKey: 'obsidian', interiorColor: '#172321', package: 'SIGNATURE', packageKey: 'signature', roof: 'STANDARD', roofKey: 'standard', size: '21', caliper: 'LIME CALIPERS', caliperValue: '#c9f34a', detail: 'SIGNATURE LIGHT', detailKey: 'signature', tech: ['lighting'] };
   let configState = { ...defaultConfig };
+  const modelConfigurations = new Map([['one', { ...defaultConfig, tech: [...defaultConfig.tech] }]]);
   const configApi = window.APEX_CONFIG_API;
   const catalogApi = window.APEX_CATALOG;
   const pricingApi = window.APEX_PRICING;
@@ -252,6 +253,7 @@
     const compatibility = catalogApi?.checkCompatibility(normalized);
     if (compatibility && !compatibility.valid) { setStatus(compatibility.errors[0].message); return false; }
     configState = normalized;
+    modelConfigurations.set(normalized.modelId, { ...normalized, tech: [...normalized.tech] });
     if (normalized.modelId !== currentKey) renderModel(normalized.modelId, { animate: true });
     renderConfiguration({ changedPaths: [changedPath] });
     return true;
@@ -345,6 +347,7 @@
     configPreview.dataset.model = configState.modelId;
     configPreview.setAttribute('aria-label', `Стилизованное превью ${models[configState.modelId]?.name || 'APEX'}`);
     setText($('#config-preview-model'), `${models[configState.modelId]?.name || 'APEX'} / CUSTOM`);
+    setText($('#car-title'), `Стилизованное превью ${models[configState.modelId]?.name || 'APEX'}`);
     configPreview.dataset.wheel = configState.wheelKey;
     configPreview.dataset.package = configState.packageKey;
     configPreview.dataset.roof = configState.roofKey;
@@ -523,6 +526,7 @@
   } catch (error) { /* Ignore malformed shared links and keep the local/default state. */ }
   selectBy(swatches, 'colorName', configState.color); selectBy(wheelOptions, 'wheel', configState.wheelKey); selectBy(interiors, 'interior', configState.interiorKey); selectBy(packages, 'package', configState.packageKey); selectBy(roofs, 'roof', configState.roofKey); selectBy(sizes, 'size', configState.size); setPressed(calipers, calipers.find((item) => item.dataset.caliper === configState.caliperValue) || calipers[0]); selectBy(details, 'detail', configState.detailKey);
   techInputs.forEach((input) => { input.checked = configState.tech.includes(input.dataset.tech); });
+  modelConfigurations.set(configState.modelId, { ...configState, tech: [...configState.tech] });
   renderConfiguration({ save: false });
   renderSavedConfigurations();
 
