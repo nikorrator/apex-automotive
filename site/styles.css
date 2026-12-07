@@ -144,3 +144,16 @@ h1,h2,h3{font-family:var(--heading)}
 @media(max-width:560px){.config-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.config-actions .config-cta{grid-column:1/-1}}
 
 .showroom-quality{display:flex;flex-direction:column;gap:8px;margin-top:28px;padding-top:18px;border-top:1px solid rgba(217,233,224,.15)}.showroom-quality label{color:#8fa49a;font-size:8px;font-weight:800;letter-spacing:.14em}.showroom-quality select{width:100%;padding:10px 9px;border:1px solid rgba(217,233,224,.2);border-radius:0;background:#0b1313;color:#eef2eb;font:800 9px var(--body);letter-spacing:.08em}.showroom-quality select:focus{outline:2px solid var(--lime);outline-offset:2px}.showroom-debug{margin-top:18px;padding:12px;border:1px solid rgba(201,243,74,.28);background:rgba(4,10,9,.5);color:#9eb2a7;font-size:8px;letter-spacing:.08em}.showroom-debug>b{color:var(--lime);font-size:8px}.showroom-debug dl{display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin:10px 0 0}.showroom-debug dt{color:#71877c}.showroom-debug dd{margin:0;color:#eef2eb;font-variant-numeric:tabular-nums}
+
+
+/* Configurator quick presets */
+.config-presets{margin-bottom:28px;padding-bottom:24px;border-bottom:1px solid rgba(223,239,228,.16)}
+.config-presets-heading{display:flex;justify-content:space-between;gap:12px;margin-bottom:13px;color:#91a29a;font-size:9px;font-weight:800;letter-spacing:.14em}
+.config-presets-heading small{color:#687c72;font-size:8px}
+.config-preset-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.config-preset{display:flex;min-width:0;flex-direction:column;gap:5px;padding:12px 9px;border:1px solid rgba(223,239,228,.18);background:transparent;color:#9aaba2;text-align:left;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.config-preset b{font:800 10px/1 var(--heading);letter-spacing:.08em}
+.config-preset small{font-size:8px;color:#7e9288}
+.config-preset:hover,.config-preset.is-active{border-color:var(--lime);background:rgba(201,243,74,.09);color:#f0f5ee}
+.config-preset.is-active small{color:var(--lime)}
+@media(max-width:560px){.config-preset-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
