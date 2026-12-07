@@ -282,6 +282,7 @@
   ].join('\n');
 
   const configurationFields = [
+    ['modelId', 'модель'],
     ['colorId', 'цвет кузова'],
     ['wheelKey', 'диски'],
     ['interiorKey', 'интерьер'],
@@ -371,7 +372,7 @@
     setText($('#config-interior-badge'), `${configState.interior} / INTERIOR`);
     setText($('#config-tech-badge'), configState.tech.includes('lighting') ? 'SIGNATURE LIGHTING' : 'APEX / CUSTOM');
     setText($('#config-tech-count'), String(configState.tech.length));
-    setText(configSummary, `${configState.color} · ${configState.package}`);
+    setText(configSummary, `${models[configState.modelId]?.name || 'APEX'} · ${configState.color} · ${configState.package}`);
     const price = pricingApi?.calculatePrice(configState);
     if (configPriceTotal) setText(configPriceTotal, price?.available ? pricingApi.formatPrice(price.totalCents, price.currency) : 'НЕДОСТУПНО');
     if (configPriceNote) setText(configPriceNote, price?.demo ? 'Учебные значения, не оферта' : 'Стоимость не подтверждена');
@@ -477,7 +478,7 @@
     const warning = report.createElement('p'); warning.className = 'warning'; warning.textContent = 'Демонстрационный отчёт. Значения стоимости учебные, не являются коммерческим предложением.'; body.append(warning);
     const configHeading = report.createElement('h2'); configHeading.textContent = 'Выбранные параметры'; body.append(configHeading);
     const table = report.createElement('table');
-    [['Кузов', configState.color], ['Диски', `${configState.wheel} / ${configState.size}″`], ['Интерьер', configState.interior], ['Пакет', configState.package], ['Крыша', configState.roof], ['Суппорты', configState.caliper], ['Детали', configState.detail], ['Технологии', configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР']].forEach(([label, value]) => { const row = report.createElement('tr'); const left = report.createElement('td'); left.textContent = label; const right = report.createElement('td'); right.textContent = value; row.append(left, right); table.append(row); });
+    [['Модель', models[configState.modelId]?.name || 'APEX'], ['Кузов', configState.color], ['Диски', `${configState.wheel} / ${configState.size}″`], ['Интерьер', configState.interior], ['Пакет', configState.package], ['Крыша', configState.roof], ['Суппорты', configState.caliper], ['Детали', configState.detail], ['Технологии', configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР']].forEach(([label, value]) => { const row = report.createElement('tr'); const left = report.createElement('td'); left.textContent = label; const right = report.createElement('td'); right.textContent = value; row.append(left, right); table.append(row); });
     body.append(table);
     const price = pricingApi?.calculatePrice(configState);
     const priceHeading = report.createElement('h2'); priceHeading.textContent = 'Стоимость по категориям'; body.append(priceHeading);
