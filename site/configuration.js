@@ -23,7 +23,8 @@
   const normalizeConfig = (input, fallback) => {
     if (!isObject(input) || !hasOnlyAllowedKeys(input)) return null;
     if (input.schemaVersion !== undefined && input.schemaVersion !== 1 && input.schemaVersion !== 2) return null;
-    if (input.modelId !== undefined && input.modelId !== 'one') return null;
+    const modelId = input.modelId || fallback.modelId || 'one';
+    if (!catalogSource.catalog.models?.[modelId]) return null;
 
     const base = clone(fallback);
     const colorId = input.colorId || findColorId(input);
@@ -45,7 +46,7 @@
     const interior = CATALOG.interiors[interiorKey];
     const result = {
       schemaVersion: 2,
-      modelId: 'one',
+      modelId,
       trimId: packageKey,
       colorId,
       color: color.color,
