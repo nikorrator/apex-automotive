@@ -192,6 +192,7 @@
   nextButton?.addEventListener('click', () => moveModel(1));
 
   const configPreview = $('#config-preview');
+  const configCar = $('.config-car');
   const configColorName = $('#config-color-name');
   const configWheelName = $('#config-wheel-name');
   const configSummary = $('#config-summary');
@@ -345,6 +346,7 @@
     configPreview.style.setProperty('--interior-color', configState.interiorColor);
     configPreview.style.setProperty('--caliper-color', configState.caliperValue);
     configPreview.dataset.model = configState.modelId;
+    if (configCar) configCar.dataset.model = configState.modelId;
     configPreview.setAttribute('aria-label', `Стилизованное превью ${models[configState.modelId]?.name || 'APEX'}`);
     setText($('#config-preview-model'), `${models[configState.modelId]?.name || 'APEX'} / CUSTOM`);
     setText($('#car-title'), `Стилизованное превью ${models[configState.modelId]?.name || 'APEX'}`);
