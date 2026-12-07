@@ -38,11 +38,11 @@ assert.equal(geometryIds.length, modelIds.length, 'Each model silhouette must be
 const svgOpen = html.match(/<svg class="config-car"[^>]*data-model="([^"]+)"/);
 assert.equal(svgOpen?.[1], 'one', 'SVG preview must have a valid initial model');
 const appSource = read('site/app.js');
-assert.match(appSource, /const modelButtons = \\$\\('button\\[data-model\\]'\\);/, 'Model event handlers must target buttons, not the SVG preview');
-assert.match(appSource, /setOptionAvailability\\(packages,/, 'Configurator must apply per-model option availability');
-assert.match(appSource, /setOptionAvailability\\(techInputs,/, 'Technology controls must respect per-model availability');
+assert.ok(appSource.includes("const modelButtons = $('button[data-model]');"), 'Model event handlers must target buttons, not the SVG preview');
+assert.ok(appSource.includes('setOptionAvailability(packages,'), 'Configurator must apply per-model option availability');
+assert.ok(appSource.includes('setOptionAvailability(techInputs,'), 'Technology controls must respect per-model availability');
 const catalogSource = read('site/catalog.js');
-assert.match(catalogSource, /modelOptions:\\s*\\{/, 'Catalog must define per-model option matrices');
+assert.ok(catalogSource.includes('modelOptions: {'), 'Catalog must define per-model option matrices');
 const styles = read('site/styles.css');
 for (const modelId of modelIds) {
   assert.ok(styles.includes(`[data-model-geometry="${modelId}"]`), `Missing SVG visibility rule for ${modelId}`);
