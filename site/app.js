@@ -206,8 +206,8 @@
   const sizes = $$('.option-pill[data-size]');
   const calipers = $$('.accent-swatch');
   const details = $$('.option-pill[data-detail]');
-  const techInputs = $('[data-tech]');
-  const presetButtons = $('.config-preset');
+  const techInputs = Array.from(document.querySelectorAll('[data-tech]'));
+  const presetButtons = Array.from(document.querySelectorAll('.config-preset'));
   const defaultConfig = { schemaVersion: 2, modelId: 'one', trimId: 'signature', colorId: 'titan', color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', wheel: 'AERO / 01', wheelKey: 'a', interior: 'OBSIDIAN', interiorKey: 'obsidian', interiorColor: '#172321', package: 'SIGNATURE', packageKey: 'signature', roof: 'STANDARD', roofKey: 'standard', size: '21', caliper: 'LIME CALIPERS', caliperValue: '#c9f34a', detail: 'SIGNATURE LIGHT', detailKey: 'signature', tech: ['lighting'] };
   let configState = { ...defaultConfig };
   const configApi = window.APEX_CONFIG_API;
