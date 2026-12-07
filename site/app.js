@@ -447,6 +447,7 @@
   $('#config-reset')?.addEventListener('click', () => {
     const resetConfig = getModelDefaultConfig(currentKey) || { ...defaultConfig };
     configState = resetConfig;
+    modelConfigurations.set(currentKey, { ...resetConfig, tech: [...resetConfig.tech] });
     selectBy(swatches, 'colorName', resetConfig.color); selectBy(wheelOptions, 'wheel', resetConfig.wheelKey); selectBy(interiors, 'interior', resetConfig.interiorKey); selectBy(packages, 'package', resetConfig.packageKey); selectBy(roofs, 'roof', resetConfig.roofKey); selectBy(sizes, 'size', resetConfig.size); setPressed(calipers, calipers.find((item) => item.dataset.caliper === resetConfig.caliperValue) || calipers[0]); selectBy(details, 'detail', resetConfig.detailKey);
     techInputs.forEach((input) => { input.checked = resetConfig.tech.includes(input.dataset.tech); });
     renderConfiguration(); setStatus('Конфигурация текущей модели сброшена.');
