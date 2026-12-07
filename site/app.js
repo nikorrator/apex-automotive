@@ -258,11 +258,24 @@
     `Технологии: ${configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР'}`
   ].join('\n');
 
-  const configurationDifferences = (left, right) => Object.keys(left).filter((key) => {
-    const first = Array.isArray(left[key]) ? left[key].join('|') : left[key];
-    const second = Array.isArray(right[key]) ? right[key].join('|') : right[key];
-    return first !== second;
-  });
+  const configurationFields = [
+    ['colorId', 'цвет кузова'],
+    ['wheelKey', 'диски'],
+    ['interiorKey', 'интерьер'],
+    ['packageKey', 'пакет оснащения'],
+    ['roofKey', 'крыша'],
+    ['size', 'размер дисков'],
+    ['caliperValue', 'тормозные суппорты'],
+    ['detailKey', 'свет и внешняя отделка'],
+    ['tech', 'технологические опции']
+  ];
+  const configurationDifferences = (left, right) => configurationFields
+    .filter(([key]) => {
+      const first = Array.isArray(left[key]) ? left[key].join('|') : left[key];
+      const second = Array.isArray(right[key]) ? right[key].join('|') : right[key];
+      return first !== second;
+    })
+    .map(([, label]) => label);
   const renderSavedConfigurations = () => {
     if (!savedList || !storageApi) return;
     const items = storageApi.read();
@@ -270,7 +283,7 @@
       const row = document.createElement('article');
       row.className = 'saved-config-item';
       const title = document.createElement('strong'); title.textContent = item.name;
-      const date = document.createElement('time'); date.dateTime = new Date(item.createdAt).toISOString(); date.textContent = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' }).format(item.createdAt);
+      const date = document.createElement('time'); const timestamp = Number.isFinite(item.createdAt) && Math.abs(item.createdAt) <= 8640000000000000 ? item.createdAt : Date.now(); date.dateTime = new Date(timestamp).toISOString(); date.textContent = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' }).format(timestamp);
       const actions = document.createElement('div'); actions.className = 'saved-config-actions';
       const action = (label, handler) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.addEventListener('click', handler); actions.append(button); };
       action('Загрузить', () => { if (commitConfiguration(item.configuration, 'savedConfiguration')) { setStatus(`Сборка «${item.name}» загружена.`); renderSavedConfigurations(); } });
