@@ -32,3 +32,4 @@ jobs:
           node tests/configuration.test.cjs
           node tests/catalog-pricing.test.cjs
           node tests/configuration-storage.test.cjs
+          node tests/site-contract.test.cjs
