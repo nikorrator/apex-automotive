@@ -11,7 +11,7 @@ const context = { window: {} };
 vm.runInNewContext(read('site/catalog.js'), context, { filename: 'site/catalog.js' });
 
 const modelIds = Object.keys(context.window.APEX_CATALOG.catalog.models).sort();
-const modelButtons = Array.from(html.matchAll(/<button\\b[^>]*data-model="([^"]+)"/g), (match) => match[1]);
+const modelButtons = Array.from(html.matchAll(/<button\b[^>]*data-model="([^"]+)"/g), (match) => match[1]);
 assert.deepEqual([...new Set(modelButtons)].sort(), modelIds, 'HTML model buttons must match catalog model IDs');
 for (const modelId of modelIds) {
   assert.equal(modelButtons.filter((id) => id === modelId).length, 2, `${modelId} must appear in both model and configurator selectors`);
