@@ -118,7 +118,7 @@
     power: $('#model-power'),
     count: $('#model-count')
   };
-  const modelButtons = $$('[data-model]');
+  const modelButtons = $('button[data-model]');
   const prevButton = $('#model-prev');
   const nextButton = $('#model-next');
   const liveRegion = fields.copy?.closest('[aria-live]') || $('#model-live');
