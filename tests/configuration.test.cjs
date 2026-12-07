@@ -17,6 +17,18 @@ const fallback = {
 const valid = api.normalizeConfig({ ...fallback }, fallback);
 assert.equal(valid.schemaVersion, 2);
 assert.equal(valid.modelId, 'one');
+
+for (const modelId of Object.keys(context.window.APEX_CATALOG.catalog.models)) {
+  const modelConfig = api.normalizeConfig({
+    ...fallback,
+    ...context.window.APEX_CATALOG.catalog.modelDefaults[modelId],
+    modelId
+  }, fallback);
+  assert.ok(modelConfig, `configuration for ${modelId} must normalize`);
+  assert.equal(modelConfig.modelId, modelId);
+  assert.equal(context.window.APEX_CATALOG.checkCompatibility(modelConfig).valid, true);
+}
+assert.equal(api.normalizeConfig({ ...fallback, modelId: 'unknown' }, fallback), null);
 assert.deepEqual(Array.from(valid.tech), ['lighting']);
 
 for (const [id, preset] of Object.entries(context.window.APEX_CATALOG.presets)) {
