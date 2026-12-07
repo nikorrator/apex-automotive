@@ -37,6 +37,12 @@ assert.deepEqual([...new Set(geometryIds)].sort(), modelIds, 'SVG preview must p
 assert.equal(geometryIds.length, modelIds.length, 'Each model silhouette must be declared exactly once');
 const svgOpen = html.match(/<svg class="config-car"[^>]*data-model="([^"]+)"/);
 assert.equal(svgOpen?.[1], 'one', 'SVG preview must have a valid initial model');
+const appSource = read('site/app.js');
+assert.match(appSource, /const modelButtons = \\$\\('button\\[data-model\\]'\\);/, 'Model event handlers must target buttons, not the SVG preview');
+assert.match(appSource, /setOptionAvailability\\(packages,/, 'Configurator must apply per-model option availability');
+assert.match(appSource, /setOptionAvailability\\(techInputs,/, 'Technology controls must respect per-model availability');
+const catalogSource = read('site/catalog.js');
+assert.match(catalogSource, /modelOptions:\\s*\\{/, 'Catalog must define per-model option matrices');
 const styles = read('site/styles.css');
 for (const modelId of modelIds) {
   assert.ok(styles.includes(`[data-model-geometry="${modelId}"]`), `Missing SVG visibility rule for ${modelId}`);
