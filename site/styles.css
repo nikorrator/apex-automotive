@@ -180,9 +180,7 @@ h1,h2,h3{font-family:var(--heading)}
 .config-model-button small{color:#71857a;font-size:8px;letter-spacing:.12em}
 .config-model-button:hover,.config-model-button.is-active{border-color:var(--lime);background:rgba(201,243,74,.07);color:#f0f5ee}
 .config-model-button.is-active>span,.config-model-button.is-active small{color:var(--lime)}
-.config-preview .config-car{transition:transform .45s ease}
-.config-preview[data-model="gt"] .config-car{transform:scaleX(1.06) scaleY(.94)}
-.config-preview[data-model="x"] .config-car{transform:scaleX(1.02) scaleY(1.09) translateY(-7px)}
+.config-preview .config-car{transition:opacity .25s ease}
 @media(max-width:560px){.config-model-switch{gap:5px}.config-model-button{padding:10px 7px;column-gap:6px}.config-model-button b{font-size:10px}.config-model-button small{font-size:7px;letter-spacing:.05em}}
 @media(prefers-reduced-motion:reduce){.config-preview .config-car{transition:none}}
 
