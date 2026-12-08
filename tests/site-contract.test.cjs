@@ -63,5 +63,7 @@ const showroomSource = read('site/showroom.js');
 assert.ok(showroomSource.includes('const fill = new THREE.DirectionalLight'), 'Studio must include a soft fill light');
 assert.ok(showroomSource.includes('const topStrip = new THREE.DirectionalLight'), 'Studio must include an overhead body highlight');
 assert.ok(showroomSource.includes('key.shadow.camera.left = -5'), 'Key-light shadow camera must cover the full vehicle length');
+assert.ok(html.includes('showroom-interaction-hint'), 'The 3D showroom must explain pointer rotation and scroll interaction');
+assert.ok(styles.includes('.showroom-interaction-hint'), 'The showroom interaction hint must have responsive styling');
 
 console.log('site contract tests: PASS');
