@@ -357,6 +357,36 @@
         // The procedural prototype remains the intentional default until a GLB is supplied.
       });
 
+      let dragPointerId = null;
+      let dragX = 0;
+      let dragY = 0;
+      canvas.style.cursor = 'grab';
+      canvas.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || !car) return;
+        dragPointerId = event.pointerId;
+        dragX = event.clientX;
+        dragY = event.clientY;
+        canvas.style.cursor = 'grabbing';
+        canvas.setPointerCapture?.(event.pointerId);
+      });
+      canvas.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== dragPointerId || !car) return;
+        const deltaX = event.clientX - dragX;
+        const deltaY = event.clientY - dragY;
+        dragX = event.clientX;
+        dragY = event.clientY;
+        car.rotation.y += deltaX * 0.008;
+        car.rotation.x = Math.max(-0.12, Math.min(0.12, car.rotation.x + deltaY * 0.002));
+      });
+      const stopDragging = (event) => {
+        if (event.pointerId !== dragPointerId) return;
+        dragPointerId = null;
+        canvas.style.cursor = 'grab';
+      };
+      canvas.addEventListener('pointerup', stopDragging);
+      canvas.addEventListener('pointercancel', stopDragging);
+      canvas.addEventListener('lostpointercapture', stopDragging);
+
       sceneButtons.forEach((button) => button.addEventListener('click', () => setScene(THREE, button.dataset.scene)));
       const updateScroll = (progress) => {
         if (!car || !camera) return;
