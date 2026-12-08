@@ -60,6 +60,9 @@ assert.ok(geometrySource.includes('rotorHoleTransform.rotation.set(Math.PI / 2, 
 assert.ok(geometrySource.includes('new THREE.InstancedMesh(rotorHoleGeometry, materials.carbon, 20)'), 'Brake rotor perforations must use instancing to limit draw calls');
 assert.ok(geometrySource.includes('new THREE.InstancedMesh(boltGeometry, materials.alloy, 5)'), 'Wheel lug bolts must use instancing');
 assert.ok(geometrySource.includes('hood-heat-extractor-'), 'Hood must include restrained functional-looking heat extractors');
+assert.ok(geometrySource.includes('door-card-'), 'Cockpit must include sculpted door cards');
+assert.ok(geometrySource.includes('seat-back-stitch-'), 'Seats must include restrained stitching detail');
+assert.ok(geometrySource.includes('dashboard-ambient-line'), 'Dashboard must include subtle ambient trim');
 assert.ok(geometrySource.includes('{ x: -0.34, y: 1.91, w: 0.65, h: 0.33 }'), 'Glasshouse roofline must remain low and coherent with the roof rails');
 assert.ok(geometrySource.includes('setConfiguration'), 'The procedural model must react to configurator changes');
 const showroomSource = read('site/showroom.js');
@@ -73,6 +76,7 @@ assert.ok(showroomSource.includes('configuredPaint || 0xd8dde0'), 'Scene lightin
 assert.ok(showroomSource.includes("['ArrowLeft', 'ArrowRight']"), 'Vehicle rotation must be available from the keyboard');
 assert.ok(showroomSource.includes('wheel.rotation.z = progress * 0.8'), 'Scroll-driven wheel rotation must be deterministic');
 assert.ok(html.includes('showroom-interaction-hint'), 'The 3D showroom must explain pointer rotation and scroll interaction');
+assert.ok(html.includes('id="showroom-canvas" tabindex="0"'), 'The 3D canvas must be keyboard focusable');
 assert.ok(styles.includes('.showroom-interaction-hint'), 'The showroom interaction hint must have responsive styling');
 
 console.log('site contract tests: PASS');
