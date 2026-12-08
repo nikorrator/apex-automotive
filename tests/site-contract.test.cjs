@@ -60,6 +60,8 @@ assert.ok(geometrySource.includes('rotorHoleTransform.rotation.set(Math.PI / 2, 
 assert.ok(geometrySource.includes('new THREE.InstancedMesh(rotorHoleGeometry, materials.carbon, 20)'), 'Brake rotor perforations must use instancing to limit draw calls');
 assert.ok(geometrySource.includes('new THREE.InstancedMesh(boltGeometry, materials.alloy, 5)'), 'Wheel lug bolts must use instancing');
 assert.ok(geometrySource.includes('hood-heat-extractor-'), 'Hood must include restrained functional-looking heat extractors');
+assert.ok(geometrySource.includes('rear-led-segment-'), 'Rear light signature must include individual LED segments');
+assert.ok(geometrySource.includes('lowerBlade'), 'Front light signature must include a secondary LED blade');
 assert.ok(geometrySource.includes('door-card-'), 'Cockpit must include sculpted door cards');
 assert.ok(geometrySource.includes('seat-back-stitch-'), 'Seats must include restrained stitching detail');
 assert.ok(geometrySource.includes('dashboard-ambient-line'), 'Dashboard must include subtle ambient trim');
