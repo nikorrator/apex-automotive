@@ -56,7 +56,6 @@ for (const part of ['body-shell', 'glasshouse', 'headlamp-assembly', 'wheel-asse
 }
 assert.ok(geometrySource.includes('new THREE.TorusGeometry'), 'Wheel arches and detailed wheel geometry must be generated procedurally');
 assert.ok(geometrySource.includes('Three shallow circumferential tread channels'), 'Wheel geometry must include low-overhead tread definition');
-assert.ok(geometrySource.includes('new THREE.InstancedMesh(boltGeometry, materials.alloy, 5)'), 'Wheel hubs must include instanced lug bolts');
 assert.ok(geometrySource.includes('rotorHoleTransform.rotation.set(Math.PI / 2, 0, 0)'), 'Brake rotor perforations must face the wheel correctly');
 assert.ok(geometrySource.includes('new THREE.InstancedMesh(rotorHoleGeometry, materials.carbon, 20)'), 'Brake rotor perforations must use instancing to limit draw calls');
 assert.ok(geometrySource.includes('new THREE.InstancedMesh(boltGeometry, materials.alloy, 5)'), 'Wheel lug bolts must use instancing');
@@ -70,6 +69,7 @@ assert.ok(showroomSource.includes('key.shadow.camera.left = -5'), 'Key-light sha
 assert.ok(showroomSource.includes('shadows: false, shadowMapSize: 512'), 'Low quality profile must disable shadows and reduce shadow-map cost');
 assert.ok(showroomSource.includes('shadowLight.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize)'), 'Quality changes must resize the active shadow map');
 assert.ok(showroomSource.includes('camera.lookAt(0, 1.05, 0);'), 'Camera must keep tracking the vehicle while its position changes');
+assert.ok(showroomSource.includes('configuredPaint || 0xd8dde0'), 'Scene lighting profiles must not recolor the configured body paint');
 assert.ok(showroomSource.includes("['ArrowLeft', 'ArrowRight']"), 'Vehicle rotation must be available from the keyboard');
 assert.ok(showroomSource.includes('wheel.rotation.z = progress * 0.8'), 'Scroll-driven wheel rotation must be deterministic');
 assert.ok(html.includes('showroom-interaction-hint'), 'The 3D showroom must explain pointer rotation and scroll interaction');
