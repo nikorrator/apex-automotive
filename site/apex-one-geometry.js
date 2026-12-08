@@ -102,13 +102,19 @@
       disc.rotation.x = Math.PI / 2; disc.position.z = 0.19; group.add(disc);
       const rotorRing = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.012, 6, 64), materials.alloy);
       rotorRing.position.z = 0.208; group.add(rotorRing);
+      const rotorHoleGeometry = new THREE.CylinderGeometry(0.012, 0.012, 0.028, 8);
+      const rotorHoles = new THREE.InstancedMesh(rotorHoleGeometry, materials.carbon, 20);
+      const rotorHoleTransform = new THREE.Object3D();
       for (let i = 0; i < 20; i += 1) {
         const a = (i / 20) * Math.PI * 2;
-        const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.028, 8), materials.carbon);
-        hole.rotation.x = Math.PI / 2;
-        hole.position.set(Math.cos(a) * 0.285, Math.sin(a) * 0.285, 0.209);
-        group.add(hole);
+        rotorHoleTransform.position.set(Math.cos(a) * 0.285, Math.sin(a) * 0.285, 0.209);
+        rotorHoleTransform.rotation.set(Math.PI / 2, 0, 0);
+        rotorHoleTransform.updateMatrix();
+        rotorHoles.setMatrixAt(i, rotorHoleTransform.matrix);
       }
+      rotorHoles.instanceMatrix.needsUpdate = true;
+      rotorHoles.castShadow = false;
+      group.add(rotorHoles);
       const spokeMeshes = [];
       const splitSpokeMeshes = [];
       for (let i = 0; i < 10; i += 1) {
@@ -122,13 +128,19 @@
       }
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 32), materials.darkMetal);
       hub.rotation.x = Math.PI / 2; hub.position.z = 0.25; group.add(hub);
+      const boltGeometry = new THREE.CylinderGeometry(0.014, 0.014, 0.018, 10);
+      const lugBolts = new THREE.InstancedMesh(boltGeometry, materials.alloy, 5);
+      const boltTransform = new THREE.Object3D();
       for (let i = 0; i < 5; i += 1) {
         const angle = (i / 5) * Math.PI * 2;
-        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.018, 10), materials.alloy);
-        bolt.rotation.x = Math.PI / 2;
-        bolt.position.set(Math.cos(angle) * 0.118, Math.sin(angle) * 0.118, 0.255);
-        group.add(bolt);
+        boltTransform.position.set(Math.cos(angle) * 0.118, Math.sin(angle) * 0.118, 0.255);
+        boltTransform.rotation.set(Math.PI / 2, 0, 0);
+        boltTransform.updateMatrix();
+        lugBolts.setMatrixAt(i, boltTransform.matrix);
       }
+      lugBolts.instanceMatrix.needsUpdate = true;
+      lugBolts.castShadow = false;
+      group.add(lugBolts);
       const center = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.064, 32), materials.accent);
       center.rotation.x = Math.PI / 2; center.position.z = 0.255; group.add(center);
       const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.28, 0.11), materials.caliper);
@@ -160,10 +172,10 @@
     ], materials.paint, 24);
     // Glasshouse and roof.
     loft('glasshouse', [
-      { x: -1.22, y: 1.55, w: 0.62, h: 0.38 }, { x: -0.83, y: 1.76, w: 0.66, h: 0.52 },
-      { x: -0.34, y: 1.91, w: 0.65, h: 0.55 }, { x: 0.35, y: 1.91, w: 0.64, h: 0.54 },
-      { x: 0.82, y: 1.73, w: 0.62, h: 0.42 }, { x: 1.08, y: 1.52, w: 0.56, h: 0.28 }
-    ], materials.glass, 32);
+      { x: -1.22, y: 1.55, w: 0.62, h: 0.24 }, { x: -0.83, y: 1.76, w: 0.66, h: 0.34 },
+      { x: -0.34, y: 1.91, w: 0.65, h: 0.33 }, { x: 0.35, y: 1.91, w: 0.64, h: 0.33 },
+      { x: 0.82, y: 1.73, w: 0.62, h: 0.3 }, { x: 1.08, y: 1.52, w: 0.56, h: 0.2 }
+    ], materials.glass, 40);
     loft('floating-roof', [
       { x: -0.78, y: 2.17, w: 0.53, h: 0.055 }, { x: -0.38, y: 2.25, w: 0.57, h: 0.055 },
       { x: 0.28, y: 2.25, w: 0.56, h: 0.055 }, { x: 0.72, y: 2.14, w: 0.51, h: 0.05 }
@@ -203,6 +215,12 @@
     box('front-splitter-edge', [0.08,0.035,1.92], materials.accent, [2.58,0.59,0]);
     box('front-intake', [0.12,0.2,0.9], materials.blackGlass, [2.4,0.84,0], [0,0,0], 0.035);
     for(let i=0;i<7;i+=1) box('front-grille-slat-'+i,[0.035,0.17,0.82],materials.darkMetal,[2.47,0.84,-0.36+i*0.12]);
+    [-1,1].forEach((side) => {
+      box('hood-heat-extractor-' + side, [0.34,0.025,0.105], materials.carbon, [1.42,1.385,side*0.48], [0,0,-0.045], 0.018);
+      for (let i = 0; i < 3; i += 1) {
+        box('hood-extractor-fin-' + side + '-' + i, [0.025,0.012,0.09], materials.alloy, [1.31+i*0.105,1.402,side*0.48], [0,0,-0.045]);
+      }
+    });
     [-1,1].forEach((side)=>{
       box('front-corner-vent-'+side,[0.16,0.22,0.24],materials.carbon,[2.26,0.88,side*0.65],[0,0,side*-0.2],0.035);
       for(let i=0;i<3;i+=1) box('front-vent-fin-'+side+'-'+i,[0.1,0.018,0.2],materials.alloy,[2.34,0.86+i*0.055,side*0.65],[0,0,side*-0.2]);
