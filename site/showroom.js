@@ -27,6 +27,7 @@
   let car;
   let headlamps = [];
   let stageLights = [];
+  let shadowLight = null;
   let wheelMeshes = [];
   let gsap;
   let ScrollTrigger;
@@ -47,9 +48,9 @@
   // connect GLTFLoader here without changing the scene, camera or fallback API.
   const optimizedModelUrl = 'assets/apex-one.glb';
   const qualityProfiles = {
-    low: { pixelRatio: 1, antialias: false, exposure: 0.95, grid: false },
-    medium: { pixelRatio: Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency || 4) <= 4 ? 1.25 : 1.65), antialias: (navigator.hardwareConcurrency || 4) > 2, exposure: 1.05, grid: true },
-    ultra: { pixelRatio: Math.min(window.devicePixelRatio || 1, 2), antialias: true, exposure: 1.12, grid: true }
+    low: { pixelRatio: 1, exposure: 0.98, grid: false, shadows: false, shadowMapSize: 512 },
+    medium: { pixelRatio: Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency || 4) <= 4 ? 1.25 : 1.5), exposure: 1.04, grid: true, shadows: true, shadowMapSize: 1024 },
+    ultra: { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.85), exposure: 1.08, grid: true, shadows: true, shadowMapSize: 2048 }
   };
   let qualityPreset = qualitySelect?.value || 'medium';
   let quality = { ...qualityProfiles[qualityPreset] };
@@ -94,10 +95,17 @@
     if (renderer) {
       renderer.setPixelRatio(quality.pixelRatio);
       renderer.toneMappingExposure = quality.exposure;
+      renderer.shadowMap.enabled = quality.shadows;
+    }
+    if (shadowLight) {
+      shadowLight.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
+      shadowLight.shadow.map?.dispose();
+      shadowLight.shadow.map = null;
+      shadowLight.shadow.needsUpdate = true;
     }
     if (grid) grid.visible = quality.grid;
     if (debugFields.quality) debugFields.quality.textContent = qualityPreset.toUpperCase();
-    if (status) status.textContent = `QUALITY ${qualityPreset.toUpperCase()} / ADAPTIVE RENDER`;
+    if (status) status.textContent = `QUALITY ${qualityPreset.toUpperCase()} / PIXEL + SHADOWS`;
   };
 
   const createCar = (THREE) => {
@@ -226,9 +234,17 @@
     animate(car.rotation, { y: profile.rotation, x: profile.rotation * 0.35 });
     scene.background.set(profile.background);
     if (scene.fog) scene.fog.color.set(profile.fog);
-    stageLights.forEach((light, index) => {
-      light.color.set(index === 0 ? profile.key : profile.fill);
-      animate(light, { intensity: index === 0 ? (activeScene === 'night' ? 2.1 : 4.4) : 2.2 });
+    const night = activeScene === 'night';
+    const track = activeScene === 'track';
+    const lightTargets = [
+      { light: stageLights[0], color: profile.key, intensity: night ? 2.8 : 3.8 },
+      { light: stageLights[1], color: profile.fill, intensity: night ? 0.9 : 1.45 },
+      { light: stageLights[2], color: 0xe4eee8, intensity: track ? 0.72 : 1.05 },
+      { light: stageLights[3], color: profile.fill, intensity: night ? 2.8 : 1.6 }
+    ];
+    lightTargets.forEach(({ light, color, intensity }) => {
+      light.color.set(color);
+      animate(light, { intensity });
     });
     if (car.userData.paint?.color) car.userData.paint.color.set(configuredPaint || (profile.accent === 0xc9f34a ? 0xd8dde0 : profile.accent));
     if (car.userData.light?.color) car.userData.light.color.set(profile.accent);
@@ -278,7 +294,7 @@
       camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
       camera.position.set(...scenes.daylight.cameraPosition);
       camera.lookAt(0, 1.05, 0);
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, alpha: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
       canvas.addEventListener('webglcontextlost', (event) => {
         event.preventDefault();
         setFallback('WEBGL CONTEXT LOST / SVG FALLBACK');
@@ -314,7 +330,7 @@
       const key = new THREE.DirectionalLight(0xd8f2e4, 4.4);
       key.position.set(4, 7, 5);
       key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
       key.shadow.camera.near = 0.5;
       key.shadow.camera.far = 18;
       key.shadow.camera.left = -5;
@@ -323,6 +339,7 @@
       key.shadow.camera.bottom = -3.5;
       key.shadow.camera.updateProjectionMatrix();
       key.shadow.bias = -0.00015;
+      shadowLight = key;
       scene.add(key);
       // Fixed soft fill and overhead strip keep body volumes readable in every studio profile.
       const fill = new THREE.DirectionalLight(0xa9c5b8, 1.55);
@@ -334,7 +351,8 @@
       const rim = new THREE.PointLight(0xc9f34a, 2.2, 8);
       rim.position.set(-4, 3, -2);
       scene.add(rim);
-      stageLights = [key, rim];
+      stageLights = [key, fill, topStrip, rim];
+      applyQualityPreset(qualityPreset);
       car = createCar(THREE);
       car.userData.optimizedModelUrl = optimizedModelUrl;
       car.position.y = 0.08;
@@ -346,6 +364,7 @@
         const width = Math.max(1, rect.width);
         const height = Math.max(1, rect.height);
         camera.aspect = width / height;
+        camera.fov = width < 600 ? 39 : 35;
         camera.updateProjectionMatrix();
         renderer.setSize(width, height, false);
       };
@@ -372,7 +391,13 @@
       let dragPointerId = null;
       let dragX = 0;
       let dragY = 0;
+      canvas.tabIndex = 0;
       canvas.style.cursor = 'grab';
+      canvas.addEventListener('keydown', (event) => {
+        if (!car || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        car.rotation.y += event.key === 'ArrowLeft' ? -0.12 : 0.12;
+      });
       canvas.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || !car) return;
         dragPointerId = event.pointerId;
@@ -405,8 +430,7 @@
         car.rotation.y = scenes[activeScene].rotation + progress * 0.55;
         camera.position.x = scenes[activeScene].cameraPosition[0] - progress * 1.25;
         camera.position.z = scenes[activeScene].cameraPosition[2] - progress * 0.7;
-        camera.lookAt(0, 1.05, 0);
-        wheelMeshes.forEach((wheel) => { wheel.rotation.z += 0.012; });
+        wheelMeshes.forEach((wheel) => { wheel.rotation.z = progress * 0.8; });
       };
       if (ScrollTrigger) {
         ScrollTrigger.create({ trigger: root, start: 'top 70%', end: 'bottom 35%', scrub: true, onUpdate: (self) => updateScroll(self.progress) });
@@ -419,7 +443,8 @@
           return;
         }
         const elapsed = clock.getElapsedTime();
-        headlamps.forEach((lamp, index) => { lamp.position.y = 1.28 + Math.sin(elapsed * 2 + index) * 0.008; });
+        headlamps.forEach((lamp, index) => { lamp.position.y = 1.18 + Math.sin(elapsed * 2 + index) * 0.004; });
+        camera.lookAt(0, 1.05, 0);
         renderer.render(scene, camera);
         updateDebug();
         animationFrame = requestAnimationFrame(render);
