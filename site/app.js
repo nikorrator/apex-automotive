@@ -118,7 +118,7 @@
     power: $('#model-power'),
     count: $('#model-count')
   };
-  const modelButtons = $$('[data-model]');
+  const modelButtons = $('button[data-model]');
   const prevButton = $('#model-prev');
   const nextButton = $('#model-next');
   const liveRegion = fields.copy?.closest('[aria-live]') || $('#model-live');
@@ -140,6 +140,10 @@
     const model = models[key];
     if (!model) return;
     currentKey = key;
+    if (configState && configState.modelId !== key) {
+      const nextModelConfig = modelConfigurations.get(key) || getModelDefaultConfig(key);
+      if (nextModelConfig) commitConfiguration(nextModelConfig, 'modelId');
+    }
 
     setText(fields.number, model.number);
     setText(fields.name, model.name);
@@ -188,6 +192,7 @@
   nextButton?.addEventListener('click', () => moveModel(1));
 
   const configPreview = $('#config-preview');
+  const configCar = $('.config-car');
   const configColorName = $('#config-color-name');
   const configWheelName = $('#config-wheel-name');
   const configSummary = $('#config-summary');
@@ -206,13 +211,48 @@
   const sizes = $$('.option-pill[data-size]');
   const calipers = $$('.accent-swatch');
   const details = $$('.option-pill[data-detail]');
-  const techInputs = $$('[data-tech]');
+  const techInputs = Array.from(document.querySelectorAll('[data-tech]'));
+  const presetButtons = Array.from(document.querySelectorAll('.config-preset'));
+  const configStepButtons = Array.from(document.querySelectorAll('.config-step-button'));
+  const configStepPanels = Array.from(document.querySelectorAll('[data-config-step]'));
+  const setConfigStep = (step) => {
+    configStepPanels.forEach((panel) => { panel.hidden = panel.dataset.configStep !== step; });
+    configStepButtons.forEach((button) => {
+      const selected = button.dataset.configStepButton === step;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+  };
+  configStepButtons.forEach((button) => button.addEventListener('click', () => setConfigStep(button.dataset.configStepButton)));
+  setConfigStep('exterior');
   const defaultConfig = { schemaVersion: 2, modelId: 'one', trimId: 'signature', colorId: 'titan', color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', wheel: 'AERO / 01', wheelKey: 'a', interior: 'OBSIDIAN', interiorKey: 'obsidian', interiorColor: '#172321', package: 'SIGNATURE', packageKey: 'signature', roof: 'STANDARD', roofKey: 'standard', size: '21', caliper: 'LIME CALIPERS', caliperValue: '#c9f34a', detail: 'SIGNATURE LIGHT', detailKey: 'signature', tech: ['lighting'] };
   let configState = { ...defaultConfig };
+  const modelConfigurations = new Map([['one', { ...defaultConfig, tech: [...defaultConfig.tech] }]]);
   const configApi = window.APEX_CONFIG_API;
   const catalogApi = window.APEX_CATALOG;
   const pricingApi = window.APEX_PRICING;
   const storageApi = window.APEX_STORAGE;
+  const getModelDefaultConfig = (modelId) => {
+    const modelDefaults = catalogApi?.catalog?.modelDefaults?.[modelId];
+    if (!modelDefaults || !models[modelId]) return null;
+    return configApi?.normalizeConfig({ ...defaultConfig, ...modelDefaults, modelId }, defaultConfig) || null;
+  };
+  const buildModelPreset = (preset, modelId) => {
+    const defaults = getModelDefaultConfig(modelId);
+    const allowed = catalogApi?.catalog?.modelOptions?.[modelId];
+    if (!preset || !defaults || !allowed || !allowed.packages.includes(preset.configuration.packageKey)) return null;
+    const candidate = { ...defaults, ...preset.configuration, modelId };
+    const optionGroups = [
+      ['colorId', 'colors'], ['wheelKey', 'wheels'], ['interiorKey', 'interiors'],
+      ['roofKey', 'roofs'], ['detailKey', 'details'], ['caliperValue', 'calipers'], ['size', 'sizes']
+    ];
+    optionGroups.forEach(([key, group]) => {
+      if (!allowed[group].includes(String(candidate[key]))) candidate[key] = defaults[key];
+    });
+    candidate.tech = (preset.configuration.tech || []).filter((id) => allowed.tech.includes(id));
+    const normalized = configApi?.normalizeConfig(candidate, defaults);
+    return normalized && catalogApi.checkCompatibility(normalized).valid ? normalized : null;
+  };
   let configurationRevision = 0;
 
   const setPressed = (items, active) => items.forEach((item) => {
@@ -223,6 +263,14 @@
     const active = items.find((item) => item.dataset[attribute] === value);
     if (active) setPressed(items, active);
   };
+  const setOptionAvailability = (items, isAllowed, modelName, optionLabel) => {
+    items.forEach((item) => {
+      const allowed = isAllowed(item);
+      item.disabled = !allowed;
+      item.setAttribute('aria-disabled', String(!allowed));
+      item.title = allowed ? '' : `${optionLabel} недоступны для ${modelName}`;
+    });
+  };
   const setStatus = (message) => setText(configStatus, message);
   const commitConfiguration = (nextState, changedPath) => {
     const normalized = configApi?.normalizeConfig(nextState, defaultConfig);
@@ -230,6 +278,8 @@
     const compatibility = catalogApi?.checkCompatibility(normalized);
     if (compatibility && !compatibility.valid) { setStatus(compatibility.errors[0].message); return false; }
     configState = normalized;
+    modelConfigurations.set(normalized.modelId, { ...normalized, tech: [...normalized.tech] });
+    if (normalized.modelId !== currentKey) renderModel(normalized.modelId, { animate: true });
     renderConfiguration({ changedPaths: [changedPath] });
     return true;
   };
@@ -248,7 +298,7 @@
     return current.toString();
   };
   const configText = () => [
-    `APEX ONE / ${configState.package}`,
+    `${models[configState.modelId]?.name || 'APEX ONE'} / ${configState.package}`,
     `Кузов: ${configState.color}`,
     `Диски: ${configState.wheel} / ${configState.size}″`,
     `Интерьер: ${configState.interior}`,
@@ -258,11 +308,25 @@
     `Технологии: ${configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР'}`
   ].join('\n');
 
-  const configurationDifferences = (left, right) => Object.keys(left).filter((key) => {
-    const first = Array.isArray(left[key]) ? left[key].join('|') : left[key];
-    const second = Array.isArray(right[key]) ? right[key].join('|') : right[key];
-    return first !== second;
-  });
+  const configurationFields = [
+    ['modelId', 'модель'],
+    ['colorId', 'цвет кузова'],
+    ['wheelKey', 'диски'],
+    ['interiorKey', 'интерьер'],
+    ['packageKey', 'пакет оснащения'],
+    ['roofKey', 'крыша'],
+    ['size', 'размер дисков'],
+    ['caliperValue', 'тормозные суппорты'],
+    ['detailKey', 'свет и внешняя отделка'],
+    ['tech', 'технологические опции']
+  ];
+  const configurationDifferences = (left, right) => configurationFields
+    .filter(([key]) => {
+      const first = Array.isArray(left[key]) ? left[key].join('|') : left[key];
+      const second = Array.isArray(right[key]) ? right[key].join('|') : right[key];
+      return first !== second;
+    })
+    .map(([, label]) => label);
   const renderSavedConfigurations = () => {
     if (!savedList || !storageApi) return;
     const items = storageApi.read();
@@ -270,7 +334,7 @@
       const row = document.createElement('article');
       row.className = 'saved-config-item';
       const title = document.createElement('strong'); title.textContent = item.name;
-      const date = document.createElement('time'); date.dateTime = new Date(item.createdAt).toISOString(); date.textContent = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' }).format(item.createdAt);
+      const date = document.createElement('time'); const timestamp = Number.isFinite(item.createdAt) && Math.abs(item.createdAt) <= 8640000000000000 ? item.createdAt : Date.now(); date.dateTime = new Date(timestamp).toISOString(); date.textContent = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' }).format(timestamp);
       const actions = document.createElement('div'); actions.className = 'saved-config-actions';
       const action = (label, handler) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.addEventListener('click', handler); actions.append(button); };
       action('Загрузить', () => { if (commitConfiguration(item.configuration, 'savedConfiguration')) { setStatus(`Сборка «${item.name}» загружена.`); renderSavedConfigurations(); } });
@@ -296,6 +360,22 @@
       configState = { ...defaultConfig };
       setStatus(`Конфигурация восстановлена: ${compatibility.errors[0].message}`);
     }
+    const modelOptions = catalogApi.catalog.modelOptions[configState.modelId];
+    const modelName = models[configState.modelId]?.name || 'этой модели';
+    const colorIdFor = (item) => Object.entries(catalogApi.catalog.colors).find(([, color]) => color.colorValue === item.dataset.color)?.[0];
+    setOptionAvailability(swatches, (item) => modelOptions.colors.includes(colorIdFor(item)), modelName, 'Этот цвет');
+    setOptionAvailability(wheelOptions, (item) => modelOptions.wheels.includes(item.dataset.wheel), modelName, 'Этот дизайн дисков');
+    setOptionAvailability(interiors, (item) => modelOptions.interiors.includes(item.dataset.interior), modelName, 'Этот интерьер');
+    setOptionAvailability(packages, (item) => modelOptions.packages.includes(item.dataset.package), modelName, 'Этот пакет');
+    setOptionAvailability(roofs, (item) => modelOptions.roofs.includes(item.dataset.roof), modelName, 'Этот вариант крыши');
+    setOptionAvailability(sizes, (item) => modelOptions.sizes.includes(item.dataset.size), modelName, 'Этот размер дисков');
+    setOptionAvailability(calipers, (item) => modelOptions.calipers.includes(item.dataset.caliper), modelName, 'Этот цвет суппортов');
+    setOptionAvailability(details, (item) => modelOptions.details.includes(item.dataset.detail), modelName, 'Эта внешняя деталь');
+    setOptionAvailability(techInputs, (item) => modelOptions.tech.includes(item.dataset.tech), modelName, 'Эта технология');
+    techInputs.forEach((input) => {
+      const label = input.closest('label');
+      if (label) label.title = input.disabled ? `Недоступно для ${modelName}` : '';
+    });
     const actualChangedPaths = changedPaths.length ? [...changedPaths] : Object.keys(configState).filter((key) => {
       const before = previousConfiguration[key];
       const after = configState[key];
@@ -305,6 +385,11 @@
     configPreview.style.setProperty('--car-shadow', configState.shadow);
     configPreview.style.setProperty('--interior-color', configState.interiorColor);
     configPreview.style.setProperty('--caliper-color', configState.caliperValue);
+    configPreview.dataset.model = configState.modelId;
+    if (configCar) configCar.dataset.model = configState.modelId;
+    configPreview.setAttribute('aria-label', `Стилизованное превью ${models[configState.modelId]?.name || 'APEX'}`);
+    setText($('#config-preview-model'), `${models[configState.modelId]?.name || 'APEX'} / CUSTOM`);
+    setText($('#car-title'), `Стилизованное превью ${models[configState.modelId]?.name || 'APEX'}`);
     configPreview.dataset.wheel = configState.wheelKey;
     configPreview.dataset.package = configState.packageKey;
     configPreview.dataset.roof = configState.roofKey;
@@ -312,6 +397,19 @@
     configPreview.dataset.interior = configState.interiorKey;
     configPreview.dataset.detail = configState.detailKey;
     configPreview.dataset.lighting = String(configState.tech.includes('lighting'));
+    presetButtons.forEach((button) => {
+      const preset = catalogApi?.presets?.[button.dataset.preset];
+      const candidate = buildModelPreset(preset, configState.modelId);
+      const compatible = Boolean(candidate && catalogApi.checkCompatibility(candidate).valid);
+      button.disabled = !compatible;
+      button.setAttribute('aria-disabled', String(!compatible));
+      button.title = compatible ? '' : `Пресет недоступен для ${models[configState.modelId]?.name || 'этой модели'}`;
+      const selected = Boolean(candidate && Object.keys(defaultConfig).every((key) => (
+        Array.isArray(candidate[key]) ? candidate[key].join('|') === configState[key].join('|') : candidate[key] === configState[key]
+      )));
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
     setText(configColorName, configState.color);
     setText(configWheelName, configState.wheel);
     setText($('#config-interior-name'), configState.interior);
@@ -323,7 +421,7 @@
     setText($('#config-interior-badge'), `${configState.interior} / INTERIOR`);
     setText($('#config-tech-badge'), configState.tech.includes('lighting') ? 'SIGNATURE LIGHTING' : 'APEX / CUSTOM');
     setText($('#config-tech-count'), String(configState.tech.length));
-    setText(configSummary, `${configState.color} · ${configState.package}`);
+    setText(configSummary, `${models[configState.modelId]?.name || 'APEX'} · ${configState.color} · ${configState.package}`);
     const price = pricingApi?.calculatePrice(configState);
     if (configPriceTotal) setText(configPriceTotal, price?.available ? pricingApi.formatPrice(price.totalCents, price.currency) : 'НЕДОСТУПНО');
     if (configPriceNote) setText(configPriceNote, price?.demo ? 'Учебные значения, не оферта' : 'Стоимость не подтверждена');
@@ -382,21 +480,29 @@
   details.forEach((option) => option.addEventListener('click', () => {
     if (commitConfiguration({ ...configState, detailKey: option.dataset.detail, detail: option.dataset.detailName }, 'detailKey')) setPressed(details, option);
   }));
+  presetButtons.forEach((button) => button.addEventListener('click', () => {
+    const preset = catalogApi?.presets?.[button.dataset.preset];
+    const nextConfiguration = buildModelPreset(preset, configState.modelId);
+    if (!nextConfiguration) { setStatus('Готовая конфигурация недоступна или содержит несовместимые параметры.'); return; }
+    if (commitConfiguration(nextConfiguration, 'preset')) setStatus(`Пресет «${preset.name}» применён.`);
+  }));
   techInputs.forEach((input) => input.addEventListener('change', () => {
     const nextTech = techInputs.filter((item) => item.checked).map((item) => item.dataset.tech);
     if (!commitConfiguration({ ...configState, tech: nextTech }, 'tech')) input.checked = !input.checked;
   }));
   $('#config-reset')?.addEventListener('click', () => {
-    configState = { ...defaultConfig };
-    setPressed(swatches, swatches[0]); selectBy(wheelOptions, 'wheel', defaultConfig.wheelKey); selectBy(interiors, 'interior', defaultConfig.interiorKey); selectBy(packages, 'package', defaultConfig.packageKey); selectBy(roofs, 'roof', defaultConfig.roofKey); selectBy(sizes, 'size', defaultConfig.size); setPressed(calipers, calipers[0]); selectBy(details, 'detail', defaultConfig.detailKey);
-    techInputs.forEach((input) => { input.checked = defaultConfig.tech.includes(input.dataset.tech); });
-    renderConfiguration(); setStatus('Конфигурация сброшена.');
+    const resetConfig = getModelDefaultConfig(currentKey) || { ...defaultConfig };
+    configState = resetConfig;
+    modelConfigurations.set(currentKey, { ...resetConfig, tech: [...resetConfig.tech] });
+    selectBy(swatches, 'colorName', resetConfig.color); selectBy(wheelOptions, 'wheel', resetConfig.wheelKey); selectBy(interiors, 'interior', resetConfig.interiorKey); selectBy(packages, 'package', resetConfig.packageKey); selectBy(roofs, 'roof', resetConfig.roofKey); selectBy(sizes, 'size', resetConfig.size); setPressed(calipers, calipers.find((item) => item.dataset.caliper === resetConfig.caliperValue) || calipers[0]); selectBy(details, 'detail', resetConfig.detailKey);
+    techInputs.forEach((input) => { input.checked = resetConfig.tech.includes(input.dataset.tech); });
+    renderConfiguration(); setStatus('Конфигурация текущей модели сброшена.');
   });
   $('#config-copy')?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(configText()); setStatus('Спецификация скопирована.'); } catch (error) { setStatus('Скопируйте спецификацию вручную: буфер недоступен.'); }
   });
   $('#config-save')?.addEventListener('click', () => {
-    const name = window.prompt('Название сборки:', `APEX ONE / ${configState.package}`);
+    const name = window.prompt('Название сборки:', `${models[configState.modelId]?.name || 'APEX'} / ${configState.package}`);
     const saved = name && storageApi?.save(name, configState);
     if (saved) { setStatus(`Сборка «${saved.name}» сохранена.`); renderSavedConfigurations(); } else if (name !== null) setStatus('Сохранение не выполнено. Проверьте название или доступность localStorage.');
   });
@@ -412,17 +518,17 @@
     if (!printWindow) { setStatus('Печать не открыта: разрешите всплывающие окна для отчёта.'); return; }
     const report = printWindow.document;
     report.documentElement.lang = 'ru';
-    report.title = 'APEX ONE — спецификация конфигурации';
+    report.title = `${models[configState.modelId]?.name || 'APEX'} — спецификация конфигурации`;
     const style = report.createElement('style');
     style.textContent = '@page{size:A4;margin:18mm}body{font-family:Arial,sans-serif;color:#172321;line-height:1.45}h1{font-size:25px;margin:0 0 5px}h2{font-size:14px;margin:24px 0 8px;border-bottom:1px solid #cbd5cf;padding-bottom:5px}.meta{color:#60716a;font-size:11px}.warning{margin:16px 0;padding:10px;background:#eef4e8;color:#4f651d;font-size:11px}table{width:100%;border-collapse:collapse;font-size:12px}td{padding:7px 0;border-bottom:1px solid #dce4de}td:last-child{text-align:right;font-weight:700}.total{font-size:18px;text-align:right;margin-top:15px;color:#506c12}';
     report.head.append(style);
     const body = report.body;
-    const heading = report.createElement('h1'); heading.textContent = 'APEX ONE / конфигурация'; body.append(heading);
+    const heading = report.createElement('h1'); heading.textContent = `${models[configState.modelId]?.name || 'APEX'} / конфигурация`; body.append(heading);
     const meta = report.createElement('p'); meta.className = 'meta'; meta.textContent = `Сформировано: ${new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' }).format(new Date())}`; body.append(meta);
     const warning = report.createElement('p'); warning.className = 'warning'; warning.textContent = 'Демонстрационный отчёт. Значения стоимости учебные, не являются коммерческим предложением.'; body.append(warning);
     const configHeading = report.createElement('h2'); configHeading.textContent = 'Выбранные параметры'; body.append(configHeading);
     const table = report.createElement('table');
-    [['Кузов', configState.color], ['Диски', `${configState.wheel} / ${configState.size}″`], ['Интерьер', configState.interior], ['Пакет', configState.package], ['Крыша', configState.roof], ['Суппорты', configState.caliper], ['Детали', configState.detail], ['Технологии', configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР']].forEach(([label, value]) => { const row = report.createElement('tr'); const left = report.createElement('td'); left.textContent = label; const right = report.createElement('td'); right.textContent = value; row.append(left, right); table.append(row); });
+    [['Модель', models[configState.modelId]?.name || 'APEX'], ['Кузов', configState.color], ['Диски', `${configState.wheel} / ${configState.size}″`], ['Интерьер', configState.interior], ['Пакет', configState.package], ['Крыша', configState.roof], ['Суппорты', configState.caliper], ['Детали', configState.detail], ['Технологии', configState.tech.length ? configState.tech.map((key) => key.toUpperCase()).join(', ') : 'БАЗОВЫЙ НАБОР']].forEach(([label, value]) => { const row = report.createElement('tr'); const left = report.createElement('td'); left.textContent = label; const right = report.createElement('td'); right.textContent = value; row.append(left, right); table.append(row); });
     body.append(table);
     const price = pricingApi?.calculatePrice(configState);
     const priceHeading = report.createElement('h2'); priceHeading.textContent = 'Стоимость по категориям'; body.append(priceHeading);
@@ -467,9 +573,10 @@
   } catch (error) { /* Ignore malformed shared links and keep the local/default state. */ }
   selectBy(swatches, 'colorName', configState.color); selectBy(wheelOptions, 'wheel', configState.wheelKey); selectBy(interiors, 'interior', configState.interiorKey); selectBy(packages, 'package', configState.packageKey); selectBy(roofs, 'roof', configState.roofKey); selectBy(sizes, 'size', configState.size); setPressed(calipers, calipers.find((item) => item.dataset.caliper === configState.caliperValue) || calipers[0]); selectBy(details, 'detail', configState.detailKey);
   techInputs.forEach((input) => { input.checked = configState.tech.includes(input.dataset.tech); });
+  modelConfigurations.set(configState.modelId, { ...configState, tech: [...configState.tech] });
   renderConfiguration({ save: false });
   renderSavedConfigurations();
 
   // Синхронизирует уже заполненный HTML с данными и оставляет ONE безопасным fallback.
-  renderModel(models[currentKey] ? currentKey : modelKeys[0]);
+  renderModel(models[configState.modelId] ? configState.modelId : modelKeys[0]);
 })();

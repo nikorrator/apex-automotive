@@ -23,7 +23,8 @@
   const normalizeConfig = (input, fallback) => {
     if (!isObject(input) || !hasOnlyAllowedKeys(input)) return null;
     if (input.schemaVersion !== undefined && input.schemaVersion !== 1 && input.schemaVersion !== 2) return null;
-    if (input.modelId !== undefined && input.modelId !== 'one') return null;
+    const modelId = input.modelId || fallback.modelId || 'one';
+    if (!catalogSource.catalog.models?.[modelId]) return null;
 
     const base = clone(fallback);
     const colorId = input.colorId || findColorId(input);
@@ -41,11 +42,18 @@
       || !Array.isArray(input.tech) || input.tech.length > TECH_OPTIONS.length
       || input.tech.some((item) => !TECH_OPTIONS.includes(item)) || new Set(input.tech).size !== input.tech.length) return null;
 
+    const modelOptions = catalogSource.catalog.modelOptions?.[modelId];
+    if (!modelOptions || !modelOptions.colors.includes(colorId) || !modelOptions.wheels.includes(wheelKey)
+      || !modelOptions.interiors.includes(interiorKey) || !modelOptions.packages.includes(packageKey)
+      || !modelOptions.roofs.includes(roofKey) || !modelOptions.details.includes(detailKey)
+      || !modelOptions.sizes.includes(size) || !modelOptions.calipers.includes(caliperValue)
+      || input.tech.some((item) => !modelOptions.tech.includes(item))) return null;
+
     const color = CATALOG.colors[colorId];
     const interior = CATALOG.interiors[interiorKey];
     const result = {
       schemaVersion: 2,
-      modelId: 'one',
+      modelId,
       trimId: packageKey,
       colorId,
       color: color.color,

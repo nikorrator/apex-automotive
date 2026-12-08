@@ -21,7 +21,9 @@
       return parsed.map((item) => {
         if (!item || typeof item !== 'object' || typeof item.id !== 'string' || typeof item.name !== 'string') return null;
         const configuration = validConfiguration(item.configuration);
-        return configuration ? { id: item.id.slice(0, 80), name: item.name.slice(0, 80), createdAt: Number(item.createdAt) || Date.now(), configuration } : null;
+        const timestamp = Number(item.createdAt);
+        const createdAt = Number.isFinite(timestamp) && Math.abs(timestamp) <= 8640000000000000 ? timestamp : Date.now();
+        return configuration ? { id: item.id.slice(0, 80), name: item.name.slice(0, 80), createdAt, configuration } : null;
       }).filter(Boolean).slice(0, MAX_SAVED);
     } catch (error) { return []; }
   };

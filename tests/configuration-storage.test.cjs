@@ -31,4 +31,17 @@ assert.equal(storage.importJSON(exported).colorId, 'titan');
 assert.equal(storage.importJSON('{"configuration":{"unknown":true}}'), null);
 values.set(storage.STORAGE_KEY, JSON.stringify([{ id: 'bad', name: 'broken', configuration: { unknown: true } }]));
 assert.equal(storage.read().length, 0);
+
+const validSaved = { id: 'legacy', name: 'legacy', createdAt: 1, configuration: config };
+values.set(storage.STORAGE_KEY, JSON.stringify([
+  { ...validSaved, id: 'overflow', createdAt: 1e100 },
+  { ...validSaved, id: 'not-a-number', createdAt: 'not-a-date' },
+  { ...validSaved, id: 'valid', createdAt: 1760000000000 }
+]));
+const recovered = storage.read();
+assert.equal(recovered.length, 3);
+assert.ok(Number.isFinite(recovered[0].createdAt));
+assert.ok(Math.abs(recovered[0].createdAt) <= 8640000000000000);
+assert.ok(Number.isFinite(recovered[1].createdAt));
+assert.equal(new Date(recovered[2].createdAt).toISOString(), new Date(1760000000000).toISOString());
 console.log('configuration storage tests: PASS');

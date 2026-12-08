@@ -3,6 +3,39 @@
 
   const catalog = {
     model: { id: 'one', name: 'APEX ONE', basePriceCents: 10000000, priceMode: 'demo' },
+    models: {
+      one: { id: 'one', name: 'APEX ONE', basePriceCents: 10000000, priceMode: 'demo' },
+      gt: { id: 'gt', name: 'APEX GT', basePriceCents: 14000000, priceMode: 'demo' },
+      x: { id: 'x', name: 'APEX X', basePriceCents: 12000000, priceMode: 'demo' }
+    },
+    modelDefaults: {
+      one: { colorId: 'titan', wheelKey: 'a', interiorKey: 'obsidian', packageKey: 'signature', roofKey: 'standard', size: '21', caliperValue: '#c9f34a', detailKey: 'signature', tech: ['lighting'] },
+      gt: { colorId: 'graphite', wheelKey: 'b', interiorKey: 'terra', packageKey: 'signature', roofKey: 'panoramic', size: '21', caliperValue: '#ed6b55', detailKey: 'carbon-mirror', tech: ['lighting', 'audio', 'range'] },
+      x: { colorId: 'moss', wheelKey: 'a', interiorKey: 'arctic', packageKey: 'urban', roofKey: 'panoramic', size: '20', caliperValue: '#a7783d', detailKey: 'body-mirror', tech: ['lighting', 'parking', 'range'] }
+    },
+    modelOptions: {
+      one: {
+        colors: ['titan', 'graphite', 'moss', 'signal'], wheels: ['a', 'b', 'c'],
+        interiors: ['obsidian', 'arctic', 'terra', 'carbon'], packages: ['signature', 'urban', 'track', 'night'],
+        roofs: ['standard', 'panoramic'], details: ['signature', 'stealth', 'clear', 'smoked', 'body-mirror', 'carbon-mirror'],
+        calipers: ['#c9f34a', '#ed6b55', '#e7ede8', '#a7783d'], sizes: ['20', '21', '22'],
+        tech: ['lighting', 'hud', 'audio', 'parking', 'track', 'range']
+      },
+      gt: {
+        colors: ['titan', 'graphite', 'signal'], wheels: ['b', 'c'],
+        interiors: ['obsidian', 'terra', 'carbon'], packages: ['signature', 'track', 'night'],
+        roofs: ['standard', 'panoramic'], details: ['signature', 'stealth', 'clear', 'smoked', 'carbon-mirror'],
+        calipers: ['#ed6b55', '#e7ede8', '#a7783d'], sizes: ['21', '22'],
+        tech: ['lighting', 'hud', 'audio', 'track', 'range']
+      },
+      x: {
+        colors: ['titan', 'graphite', 'moss'], wheels: ['a', 'b'],
+        interiors: ['obsidian', 'arctic', 'terra'], packages: ['signature', 'urban', 'night'],
+        roofs: ['standard', 'panoramic'], details: ['signature', 'clear', 'smoked', 'body-mirror'],
+        calipers: ['#c9f34a', '#e7ede8', '#a7783d'], sizes: ['20', '21'],
+        tech: ['lighting', 'hud', 'audio', 'parking', 'range']
+      }
+    },
     colors: {
       titan: { color: 'ТИТАН', colorValue: '#d8dde0', shadow: '#657077', priceCents: 0 },
       graphite: { color: 'ГРАФИТ', colorValue: '#152020', shadow: '#050909', priceCents: 65000 },
@@ -38,6 +71,25 @@
     }
   };
 
+  const presets = {
+    signature: {
+      name: 'SIGNATURE / ORIGINAL',
+      configuration: { colorId: 'titan', wheelKey: 'a', interiorKey: 'obsidian', packageKey: 'signature', roofKey: 'standard', size: '21', caliperValue: '#c9f34a', detailKey: 'signature', tech: ['lighting'] }
+    },
+    urban: {
+      name: 'URBAN / DAILY',
+      configuration: { colorId: 'graphite', wheelKey: 'a', interiorKey: 'arctic', packageKey: 'urban', roofKey: 'standard', size: '21', caliperValue: '#e7ede8', detailKey: 'body-mirror', tech: ['lighting', 'audio', 'parking', 'range'] }
+    },
+    track: {
+      name: 'TRACK / PERFORMANCE',
+      configuration: { colorId: 'signal', wheelKey: 'c', interiorKey: 'carbon', packageKey: 'track', roofKey: 'standard', size: '22', caliperValue: '#ed6b55', detailKey: 'stealth', tech: ['lighting', 'audio', 'track'] }
+    },
+    night: {
+      name: 'NIGHT / STEALTH',
+      configuration: { colorId: 'moss', wheelKey: 'b', interiorKey: 'obsidian', packageKey: 'night', roofKey: 'standard', size: '21', caliperValue: '#a7783d', detailKey: 'smoked', tech: ['lighting', 'hud', 'audio'] }
+    }
+  };
+
   const compatibilityRules = [
     { id: 'size-22-package', when: (c) => c.size === '22' && !['signature', 'track'].includes(c.packageKey), message: 'Размер 22″ доступен только для пакетов SIGNATURE и TRACK.' },
     { id: 'wheel-core-size', when: (c) => c.wheelKey === 'c' && c.size !== '22', message: 'Диски CORE / 03 требуют размер 22″.' },
@@ -60,8 +112,25 @@
 
   const checkCompatibility = (configuration) => {
     const errors = compatibilityRules.filter((rule) => rule.when(configuration)).map((rule) => ({ id: rule.id, message: rule.message }));
+    const modelId = configuration.modelId || 'one';
+    const allowed = catalog.modelOptions[modelId];
+    if (!allowed) {
+      errors.push({ id: 'unknown-model', message: 'Выбрана неизвестная модель APEX.' });
+    } else {
+      const fields = [
+        ['colorId', 'colors', 'цвет кузова'], ['wheelKey', 'wheels', 'диски'],
+        ['interiorKey', 'interiors', 'интерьер'], ['packageKey', 'packages', 'пакет'],
+        ['roofKey', 'roofs', 'крыша'], ['detailKey', 'details', 'внешняя отделка'],
+        ['caliperValue', 'calipers', 'цвет суппортов'], ['size', 'sizes', 'размер дисков']
+      ];
+      fields.forEach(([key, group, label]) => {
+        if (!allowed[group].includes(String(configuration[key]))) errors.push({ id: `model-${modelId}-${group}`, message: `${label} недоступны для ${catalog.models[modelId].name}.` });
+      });
+      const unsupportedTech = (configuration.tech || []).filter((id) => !allowed.tech.includes(id));
+      if (unsupportedTech.length) errors.push({ id: `model-${modelId}-tech`, message: `Некоторые технологии недоступны для ${catalog.models[modelId].name}: ${unsupportedTech.join(', ')}.` });
+    }
     return { valid: errors.length === 0, errors };
   };
 
-  window.APEX_CATALOG = Object.freeze({ catalog, schema, compatibilityRules, checkCompatibility });
+  window.APEX_CATALOG = Object.freeze({ catalog, schema, presets, compatibilityRules, checkCompatibility });
 })();

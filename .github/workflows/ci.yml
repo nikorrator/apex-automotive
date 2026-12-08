@@ -1,0 +1,35 @@
+name: APEX checks
+
+on:
+  push:
+    branches:
+      - main
+      - apex-v3-development
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          for file in site/*.js; do
+            node --check "$file"
+          done
+      - name: Run configuration tests
+        run: |
+          node tests/configuration.test.cjs
+          node tests/catalog-pricing.test.cjs
+          node tests/configuration-storage.test.cjs
+          node tests/site-contract.test.cjs

@@ -6,8 +6,9 @@
   const { catalog } = source;
 
   const calculatePrice = (configuration) => {
+    const model = catalog.models?.[configuration.modelId] || catalog.model;
     const rows = [
-      ['Модель', catalog.model.basePriceCents],
+      ['Модель', model.basePriceCents],
       ['Цвет кузова', catalog.colors[configuration.colorId]?.priceCents],
       ['Диски', catalog.wheels[configuration.wheelKey]?.priceCents],
       ['Интерьер', catalog.interiors[configuration.interiorKey]?.priceCents],
@@ -22,7 +23,7 @@
     return {
       available: true,
       currency: 'EUR',
-      demo: catalog.model.priceMode === 'demo',
+      demo: model.priceMode === 'demo',
       breakdown: rows.map(([label, amount]) => ({ label, amountCents: amount })),
       totalCents: rows.reduce((sum, [, amount]) => sum + amount, 0)
     };
