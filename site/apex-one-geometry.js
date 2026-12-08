@@ -124,6 +124,12 @@
       { x: 1.25, y: 1.02, w: 0.9, h: 0.37 }, { x: 1.9, y: 0.99, w: 0.84, h: 0.34 },
       { x: 2.3, y: 0.95, w: 0.69, h: 0.28 }, { x: 2.43, y: 0.92, w: 0.42, h: 0.19 }
     ], materials.paint, 40);
+    const frontNoseCap = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), materials.paint);
+    frontNoseCap.scale.set(0.18, 0.2, 0.52); frontNoseCap.position.set(2.36, 0.93, 0);
+    register('front-nose-cap', frontNoseCap, 'paint');
+    const rearTailCap = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), materials.paint);
+    rearTailCap.scale.set(0.16, 0.25, 0.62); rearTailCap.position.set(-2.31, 0.94, 0);
+    register('rear-tail-cap', rearTailCap, 'paint');
     // Hood and rear deck highlight surfaces.
     loft('hood-sculpture', [
       { x: 0.72, y: 1.25, w: 0.76, h: 0.13 }, { x: 1.1, y: 1.28, w: 0.77, h: 0.12 },
@@ -143,6 +149,14 @@
       { x: -0.78, y: 2.17, w: 0.53, h: 0.055 }, { x: -0.38, y: 2.25, w: 0.57, h: 0.055 },
       { x: 0.28, y: 2.25, w: 0.56, h: 0.055 }, { x: 0.72, y: 2.14, w: 0.51, h: 0.05 }
     ], materials.paint, 24);
+    const panoramicPanel = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.018, 0.82), materials.blackGlass);
+    panoramicPanel.position.set(-0.02, 2.225, 0);
+    register('panoramic-roof-glass', panoramicPanel, 'blackGlass');
+    const panoramicHighlight = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.006, 0.76), materials.glass);
+    panoramicHighlight.position.set(-0.02, 2.237, 0);
+    register('panoramic-roof-highlight', panoramicHighlight, 'glass');
+    panoramicPanel.visible = false;
+    panoramicHighlight.visible = false;
     // Window surrounds, pillars and glass divisions.
     [-1, 1].forEach((side) => {
       const z = side * 0.65;
@@ -259,8 +273,9 @@
       const size = Number(configuration.size) || 21;
       const scale = size === 22 ? 1.055 : size === 20 ? 0.95 : 1;
       wheelParts.forEach(({ group }) => group.scale.setScalar(scale));
-      const roof = parts['floating-roof'] || [];
-      roof.forEach((part) => { part.visible = configuration.roofKey !== 'standard' || true; });
+      const panoramic = configuration.roofKey === 'panoramic';
+      (parts['panoramic-roof-glass'] || []).forEach((part) => { part.visible = panoramic; });
+      (parts['panoramic-roof-highlight'] || []).forEach((part) => { part.visible = panoramic; });
       const stealth = configuration.detailKey === 'stealth';
       (parts['front-splitter-edge'] || []).forEach((part) => { part.visible = !stealth; });
     };
