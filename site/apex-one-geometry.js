@@ -285,6 +285,12 @@
       (parts['panoramic-roof-highlight'] || []).forEach((part) => { part.visible = panoramic; });
       const stealth = configuration.detailKey === 'stealth';
       (parts['front-splitter-edge'] || []).forEach((part) => { part.visible = !stealth; });
+      const hudEnabled = configuration.tech?.includes('hud') !== false;
+      ['instrument-display', 'center-display'].forEach((key) => (parts[key] || []).forEach((part) => { part.visible = hudEnabled; }));
+      const parkingEnabled = configuration.tech?.includes('parking') === true;
+      Object.keys(parts).filter((key) => key.startsWith('parking-sensor-')).forEach((key) => parts[key].forEach((part) => { part.visible = parkingEnabled; }));
+      const trackEnabled = configuration.packageKey === 'track' || configuration.tech?.includes('track') === true;
+      Object.keys(parts).filter((key) => key.startsWith('front-canard-') || key.startsWith('rear-spoiler-')).forEach((key) => parts[key].forEach((part) => { part.visible = trackEnabled; }));
     };
     return root;
   };
