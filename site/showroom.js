@@ -182,6 +182,41 @@
     return model;
   };
 
+  const createStudioEnvironment = (THREE) => {
+    const source = document.createElement('canvas');
+    source.width = 1024;
+    source.height = 512;
+    const context = source.getContext('2d');
+    if (!context) return null;
+    const gradient = context.createLinearGradient(0, 0, 0, 512);
+    gradient.addColorStop(0, '#9aa9a2');
+    gradient.addColorStop(0.42, '#35443f');
+    gradient.addColorStop(1, '#080d0c');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 1024, 512);
+    const softbox = (x, y, w, h, alpha = 1) => {
+      context.save();
+      context.globalAlpha = alpha;
+      context.shadowColor = '#ffffff';
+      context.shadowBlur = 34;
+      context.fillStyle = '#e8f0e9';
+      context.fillRect(x, y, w, h);
+      context.restore();
+    };
+    softbox(105, 72, 92, 250, 0.9);
+    softbox(420, 30, 190, 62, 0.85);
+    softbox(760, 92, 72, 300, 0.8);
+    context.fillStyle = 'rgba(201,243,74,.72)';
+    context.fillRect(248, 180, 8, 170);
+    context.fillStyle = 'rgba(220,235,226,.25)';
+    context.fillRect(0, 390, 1024, 4);
+    const texture = new THREE.CanvasTexture(source);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+  };
+
   const applyProfile = (THREE, profile, immediate = false) => {
     if (!scene || !camera || !car) return;
     const duration = immediate || reducedMotion ? 0 : 1.15;
@@ -252,11 +287,21 @@
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = quality.exposure;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      const studioEnvironment = createStudioEnvironment(THREE);
+      if (studioEnvironment) scene.environment = studioEnvironment;
 
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x0a1110, roughness: 0.92, metalness: 0.1 }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x0a1110, roughness: 0.72, metalness: 0.18 }));
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = 0.05;
+      floor.receiveShadow = true;
       scene.add(floor);
+      const contactShadow = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false }));
+      contactShadow.rotation.x = -Math.PI / 2;
+      contactShadow.position.set(0, 0.061, 0);
+      contactShadow.scale.set(2.85, 1.18, 1);
+      scene.add(contactShadow);
       grid = new THREE.GridHelper(30, 30, 0x33483f, 0x17261f);
       grid.position.y = 0.06;
       grid.material.transparent = true;
@@ -268,6 +313,11 @@
       scene.add(ambient);
       const key = new THREE.DirectionalLight(0xd8f2e4, 4.4);
       key.position.set(4, 7, 5);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.camera.near = 0.5;
+      key.shadow.camera.far = 18;
+      key.shadow.bias = -0.00015;
       scene.add(key);
       const rim = new THREE.PointLight(0xc9f34a, 2.2, 8);
       rim.position.set(-4, 3, -2);
@@ -290,7 +340,7 @@
       resize();
       window.addEventListener('resize', resize, { passive: true });
       root.dataset.showroomState = 'ready';
-      if (status) status.textContent = 'WEBGL ONLINE / 60 FPS TARGET';
+      if (status) status.textContent = 'APEX ONE / PROCEDURAL 3D ONLINE';
       setScene(THREE, 'daylight');
       applyConfiguration(THREE, window.__APEX_CONFIGURATION__);
 
@@ -302,7 +352,7 @@
         car = adoptOptimizedModel(THREE, optimizedModel);
         scene.add(car);
         applyConfiguration(THREE, window.__APEX_CONFIGURATION__);
-        if (status) status.textContent = 'GLB ONLINE / ADAPTIVE RENDER';
+        if (status) status.textContent = 'GLB ASSET / ADAPTIVE RENDER';
       }).catch(() => {
         // The procedural prototype remains the intentional default until a GLB is supplied.
       });
