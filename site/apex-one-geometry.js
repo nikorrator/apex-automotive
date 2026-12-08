@@ -100,14 +100,16 @@
         hole.position.set(Math.cos(a) * 0.285, Math.sin(a) * 0.285, 0.209);
         group.add(hole);
       }
+      const spokeMeshes = [];
+      const splitSpokeMeshes = [];
       for (let i = 0; i < 10; i += 1) {
         const a = (i / 10) * Math.PI * 2;
         const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.052, 0.045), materials.alloy);
         spoke.position.set(Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0.235);
-        spoke.rotation.z = a + 0.18; group.add(spoke);
+        spoke.rotation.z = a + 0.18; group.add(spoke); spokeMeshes.push(spoke);
         const split = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.026), materials.darkMetal);
         split.position.set(Math.cos(a + 0.14) * 0.3, Math.sin(a + 0.14) * 0.3, 0.238);
-        split.rotation.z = a + 0.14; group.add(split);
+        split.rotation.z = a + 0.14; group.add(split); splitSpokeMeshes.push(split);
       }
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 32), materials.darkMetal);
       hub.rotation.x = Math.PI / 2; hub.position.z = 0.25; group.add(hub);
@@ -115,7 +117,7 @@
       center.rotation.x = Math.PI / 2; center.position.z = 0.255; group.add(center);
       const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.28, 0.11), materials.caliper);
       caliper.position.set(0.28, 0.04, 0.205); group.add(caliper);
-      wheelParts.push({ group, tire, disc, spokes: group.children.filter((child) => child.geometry?.type === 'BoxGeometry'), x, side });
+      wheelParts.push({ group, tire, disc, spokes: spokeMeshes, splitSpokes: splitSpokeMeshes, x, side });
     };
     // Primary body shell: a smooth, closed loft with changing width and shoulder height.
     loft('body-shell', [
@@ -264,7 +266,7 @@
     root.userData.setConfiguration = (configuration) => {
       if (!configuration) return;
       if (configuration.colorValue) materials.paint.color.set(configuration.colorValue);
-      if (configuration.interiorColor) materials.interior.color.set(configuration.interiorColor);
+      if (configuration.interiorColor) { materials.interior.color.set(configuration.interiorColor); materials.leather.color.set(configuration.interiorColor); }
       if (configuration.caliperValue) materials.caliper.color.set(configuration.caliperValue);
       const lightsOn = configuration.tech?.includes('lighting') !== false;
       materials.led.emissiveIntensity = lightsOn ? 4.5 : 0.08;
@@ -273,7 +275,11 @@
       materials.glass.color.set(tint);
       const size = Number(configuration.size) || 21;
       const scale = size === 22 ? 1.055 : size === 20 ? 0.95 : 1;
-      wheelParts.forEach(({ group }) => group.scale.setScalar(scale));
+      wheelParts.forEach(({ group, spokes, splitSpokes }) => {
+        group.scale.setScalar(scale);
+        spokes.forEach((spoke, index) => { spoke.visible = configuration.wheelKey !== 'c' || index % 2 === 0; });
+        splitSpokes.forEach((spoke) => { spoke.visible = configuration.wheelKey === 'a'; });
+      });
       const panoramic = configuration.roofKey === 'panoramic';
       (parts['panoramic-roof-glass'] || []).forEach((part) => { part.visible = panoramic; });
       (parts['panoramic-roof-highlight'] || []).forEach((part) => { part.visible = panoramic; });
