@@ -18,6 +18,7 @@
       interior: new THREE.MeshStandardMaterial({ color: 0x172321, metalness: 0.12, roughness: 0.68 }),
       leather: new THREE.MeshStandardMaterial({ color: 0x202a27, roughness: 0.78 }),
       accent: new THREE.MeshStandardMaterial({ color: 0xc9f34a, metalness: 0.42, roughness: 0.28 }),
+      caliper: new THREE.MeshStandardMaterial({ color: 0xc9f34a, metalness: 0.48, roughness: 0.3 }),
       led: new THREE.MeshStandardMaterial({ color: 0xdfffe9, emissive: 0xc9f34a, emissiveIntensity: 4.5, toneMapped: false }),
       redLed: new THREE.MeshStandardMaterial({ color: 0xff4a3d, emissive: 0xff2418, emissiveIntensity: 3.2, toneMapped: false }),
       screen: new THREE.MeshStandardMaterial({ color: 0x071313, emissive: 0x123b35, emissiveIntensity: 0.65, metalness: 0.15, roughness: 0.2 })
@@ -112,7 +113,7 @@
       hub.rotation.x = Math.PI / 2; hub.position.z = 0.25; group.add(hub);
       const center = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.064, 32), materials.accent);
       center.rotation.x = Math.PI / 2; center.position.z = 0.255; group.add(center);
-      const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.28, 0.11), materials.accent);
+      const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.28, 0.11), materials.caliper);
       caliper.position.set(0.28, 0.04, 0.205); group.add(caliper);
       wheelParts.push({ group, tire, disc, spokes: group.children.filter((child) => child.geometry?.type === 'BoxGeometry'), x, side });
     };
@@ -258,13 +259,13 @@
     root.userData.paint = materials.paint;
     root.userData.glass = materials.glass;
     root.userData.interior = materials.interior;
-    root.userData.caliper = materials.accent;
+    root.userData.caliper = materials.caliper;
     root.userData.light = materials.led;
     root.userData.setConfiguration = (configuration) => {
       if (!configuration) return;
       if (configuration.colorValue) materials.paint.color.set(configuration.colorValue);
       if (configuration.interiorColor) materials.interior.color.set(configuration.interiorColor);
-      if (configuration.caliperValue) materials.accent.color.set(configuration.caliperValue);
+      if (configuration.caliperValue) materials.caliper.color.set(configuration.caliperValue);
       const lightsOn = configuration.tech?.includes('lighting') !== false;
       materials.led.emissiveIntensity = lightsOn ? 4.5 : 0.08;
       materials.redLed.emissiveIntensity = lightsOn ? 3.2 : 0.08;
