@@ -55,6 +55,13 @@ for (const part of ['body-shell', 'glasshouse', 'headlamp-assembly', 'wheel-asse
   assert.ok(geometrySource.includes(part), `Procedural APEX ONE geometry is missing component: ${part}`);
 }
 assert.ok(geometrySource.includes('new THREE.TorusGeometry'), 'Wheel arches and detailed wheel geometry must be generated procedurally');
+assert.ok(geometrySource.includes('Three shallow circumferential tread channels'), 'Wheel geometry must include low-overhead tread definition');
+assert.ok(geometrySource.includes('bolt.position.set'), 'Wheel hubs must include visible lug bolts');
+assert.ok(geometrySource.includes('hole.rotation.x = Math.PI / 2'), 'Brake rotor perforations must face the wheel correctly');
 assert.ok(geometrySource.includes('setConfiguration'), 'The procedural model must react to configurator changes');
+const showroomSource = read('site/showroom.js');
+assert.ok(showroomSource.includes('const fill = new THREE.DirectionalLight'), 'Studio must include a soft fill light');
+assert.ok(showroomSource.includes('const topStrip = new THREE.DirectionalLight'), 'Studio must include an overhead body highlight');
+assert.ok(showroomSource.includes('key.shadow.camera.left = -5'), 'Key-light shadow camera must cover the full vehicle length');
 
 console.log('site contract tests: PASS');
