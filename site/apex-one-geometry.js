@@ -211,9 +211,9 @@
       [-1,1].forEach((side)=>{
         const z=side*0.92, idx=axle*2+(side>0?1:0);
         const arch=new THREE.Mesh(new THREE.TorusGeometry(0.64,0.055,10,64,Math.PI),materials.carbon);
-        arch.rotation.z=Math.PI; arch.position.set(x,0.72,z); register('wheel-arch-trim-'+idx,arch);
+        arch.position.set(x,0.72,z); register('wheel-arch-trim-'+idx,arch);
         const lip=new THREE.Mesh(new THREE.TorusGeometry(0.59,0.018,8,64,Math.PI),materials.alloy);
-        lip.rotation.z=Math.PI; lip.position.set(x,0.72,z+side*0.015); register('wheel-arch-lip-'+idx,lip);
+        lip.position.set(x,0.72,z+side*0.015); register('wheel-arch-lip-'+idx,lip);
         makeWheel(x,side,idx);
       });
     });
