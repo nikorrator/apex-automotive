@@ -58,11 +58,20 @@ assert.ok(geometrySource.includes('new THREE.TorusGeometry'), 'Wheel arches and 
 assert.ok(geometrySource.includes('Three shallow circumferential tread channels'), 'Wheel geometry must include low-overhead tread definition');
 assert.ok(geometrySource.includes('bolt.position.set'), 'Wheel hubs must include visible lug bolts');
 assert.ok(geometrySource.includes('hole.rotation.x = Math.PI / 2'), 'Brake rotor perforations must face the wheel correctly');
+assert.ok(geometrySource.includes('new THREE.InstancedMesh(rotorHoleGeometry, materials.carbon, 20)'), 'Brake rotor perforations must use instancing to limit draw calls');
+assert.ok(geometrySource.includes('new THREE.InstancedMesh(boltGeometry, materials.alloy, 5)'), 'Wheel lug bolts must use instancing');
+assert.ok(geometrySource.includes('hood-heat-extractor-'), 'Hood must include restrained functional-looking heat extractors');
+assert.ok(geometrySource.includes('{ x: -0.34, y: 1.91, w: 0.65, h: 0.33 }'), 'Glasshouse roofline must remain low and coherent with the roof rails');
 assert.ok(geometrySource.includes('setConfiguration'), 'The procedural model must react to configurator changes');
 const showroomSource = read('site/showroom.js');
 assert.ok(showroomSource.includes('const fill = new THREE.DirectionalLight'), 'Studio must include a soft fill light');
 assert.ok(showroomSource.includes('const topStrip = new THREE.DirectionalLight'), 'Studio must include an overhead body highlight');
 assert.ok(showroomSource.includes('key.shadow.camera.left = -5'), 'Key-light shadow camera must cover the full vehicle length');
+assert.ok(showroomSource.includes('shadows: false, shadowMapSize: 512'), 'Low quality profile must disable shadows and reduce shadow-map cost');
+assert.ok(showroomSource.includes('shadowLight.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize)'), 'Quality changes must resize the active shadow map');
+assert.ok(showroomSource.includes('camera.lookAt(0, 1.05, 0);'), 'Camera must keep tracking the vehicle while its position changes');
+assert.ok(showroomSource.includes("['ArrowLeft', 'ArrowRight']"), 'Vehicle rotation must be available from the keyboard');
+assert.ok(showroomSource.includes('wheel.rotation.z = progress * 0.8'), 'Scroll-driven wheel rotation must be deterministic');
 assert.ok(html.includes('showroom-interaction-hint'), 'The 3D showroom must explain pointer rotation and scroll interaction');
 assert.ok(styles.includes('.showroom-interaction-hint'), 'The showroom interaction hint must have responsive styling');
 
