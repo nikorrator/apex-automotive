@@ -6,7 +6,7 @@
     root.name = 'APEX_ONE_PROCEDURAL_VEHICLE';
     const parts = {};
     const materials = {
-      paint: new THREE.MeshPhysicalMaterial({ color: 0xd8dde0, metalness: 0.78, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.35 }),
+      paint: new THREE.MeshPhysicalMaterial({ color: 0xd8dde0, metalness: 0.72, roughness: 0.23, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.6 }),
       glass: new THREE.MeshPhysicalMaterial({ color: 0x152729, metalness: 0.12, roughness: 0.1, transmission: 0.12, transparent: true, opacity: 0.9, clearcoat: 1 }),
       blackGlass: new THREE.MeshPhysicalMaterial({ color: 0x050a0c, metalness: 0.28, roughness: 0.16, clearcoat: 1 }),
       carbon: new THREE.MeshStandardMaterial({ color: 0x101615, metalness: 0.62, roughness: 0.32 }),
@@ -88,6 +88,14 @@
       tire.rotation.x = Math.PI / 2; tire.castShadow = true; group.add(tire);
       const sidewall = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.075, 12, 64), materials.rubberSide);
       sidewall.position.z = 0.17; group.add(sidewall);
+      const innerSidewall = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.045, 10, 64), materials.rubberSide);
+      innerSidewall.position.z = -0.17; group.add(innerSidewall);
+      // Three shallow circumferential tread channels add readable tire definition without dozens of draw calls.
+      [-0.105, 0, 0.105].forEach((offset) => {
+        const groove = new THREE.Mesh(new THREE.TorusGeometry(0.558, 0.008, 5, 64), materials.darkMetal);
+        groove.position.z = offset;
+        group.add(groove);
+      });
       const rimBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.405, 0.405, 0.335, 48), materials.darkMetal);
       rimBarrel.rotation.x = Math.PI / 2; group.add(rimBarrel);
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.025, 64), materials.disc);
@@ -97,6 +105,7 @@
       for (let i = 0; i < 20; i += 1) {
         const a = (i / 20) * Math.PI * 2;
         const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.028, 8), materials.carbon);
+        hole.rotation.x = Math.PI / 2;
         hole.position.set(Math.cos(a) * 0.285, Math.sin(a) * 0.285, 0.209);
         group.add(hole);
       }
@@ -113,6 +122,13 @@
       }
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 32), materials.darkMetal);
       hub.rotation.x = Math.PI / 2; hub.position.z = 0.25; group.add(hub);
+      for (let i = 0; i < 5; i += 1) {
+        const angle = (i / 5) * Math.PI * 2;
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.018, 10), materials.alloy);
+        bolt.rotation.x = Math.PI / 2;
+        bolt.position.set(Math.cos(angle) * 0.118, Math.sin(angle) * 0.118, 0.255);
+        group.add(bolt);
+      }
       const center = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.064, 32), materials.accent);
       center.rotation.x = Math.PI / 2; center.position.z = 0.255; group.add(center);
       const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.28, 0.11), materials.caliper);
