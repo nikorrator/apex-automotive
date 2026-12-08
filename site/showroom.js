@@ -317,8 +317,20 @@
       key.shadow.mapSize.set(1024, 1024);
       key.shadow.camera.near = 0.5;
       key.shadow.camera.far = 18;
+      key.shadow.camera.left = -5;
+      key.shadow.camera.right = 5;
+      key.shadow.camera.top = 3.5;
+      key.shadow.camera.bottom = -3.5;
+      key.shadow.camera.updateProjectionMatrix();
       key.shadow.bias = -0.00015;
       scene.add(key);
+      // Fixed soft fill and overhead strip keep body volumes readable in every studio profile.
+      const fill = new THREE.DirectionalLight(0xa9c5b8, 1.55);
+      fill.position.set(-3.5, 3.8, 5.5);
+      scene.add(fill);
+      const topStrip = new THREE.DirectionalLight(0xe4eee8, 1.15);
+      topStrip.position.set(0, 7, -1.5);
+      scene.add(topStrip);
       const rim = new THREE.PointLight(0xc9f34a, 2.2, 8);
       rim.position.set(-4, 3, -2);
       scene.add(rim);
