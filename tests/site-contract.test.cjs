@@ -56,8 +56,8 @@ for (const part of ['body-shell', 'glasshouse', 'headlamp-assembly', 'wheel-asse
 }
 assert.ok(geometrySource.includes('new THREE.TorusGeometry'), 'Wheel arches and detailed wheel geometry must be generated procedurally');
 assert.ok(geometrySource.includes('Three shallow circumferential tread channels'), 'Wheel geometry must include low-overhead tread definition');
-assert.ok(geometrySource.includes('bolt.position.set'), 'Wheel hubs must include visible lug bolts');
-assert.ok(geometrySource.includes('hole.rotation.x = Math.PI / 2'), 'Brake rotor perforations must face the wheel correctly');
+assert.ok(geometrySource.includes('new THREE.InstancedMesh(boltGeometry, materials.alloy, 5)'), 'Wheel hubs must include instanced lug bolts');
+assert.ok(geometrySource.includes('rotorHoleTransform.rotation.set(Math.PI / 2, 0, 0)'), 'Brake rotor perforations must face the wheel correctly');
 assert.ok(geometrySource.includes('new THREE.InstancedMesh(rotorHoleGeometry, materials.carbon, 20)'), 'Brake rotor perforations must use instancing to limit draw calls');
 assert.ok(geometrySource.includes('new THREE.InstancedMesh(boltGeometry, materials.alloy, 5)'), 'Wheel lug bolts must use instancing');
 assert.ok(geometrySource.includes('hood-heat-extractor-'), 'Hood must include restrained functional-looking heat extractors');
