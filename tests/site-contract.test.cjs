@@ -22,7 +22,7 @@ const stepButtons = Array.from(html.matchAll(/data-config-step-button="([^"]+)"/
 const stepPanels = [...new Set(Array.from(html.matchAll(/data-config-step="([^"]+)"/g), (match) => match[1]))].sort();
 assert.deepEqual(stepButtons, stepPanels, 'Every configurator step must have a matching panel');
 
-const requiredScripts = ['catalog.js', 'configuration.js', 'pricing.js', 'configuration-storage.js', 'app.js', 'showroom.js'];
+const requiredScripts = ['catalog.js', 'configuration.js', 'pricing.js', 'configuration-storage.js', 'app.js', 'apex-one-geometry.js', 'showroom.js'];
 const scriptPositions = requiredScripts.map((name) => html.indexOf(`src="${name}"`));
 assert.ok(scriptPositions.every((position) => position >= 0), 'All required application scripts must be loaded');
 assert.deepEqual([...scriptPositions].sort((a, b) => a - b), scriptPositions, 'Application scripts must preserve dependency order');
@@ -47,5 +47,14 @@ const styles = read('site/styles.css');
 for (const modelId of modelIds) {
   assert.ok(styles.includes(`[data-model-geometry="${modelId}"]`), `Missing SVG visibility rule for ${modelId}`);
 }
+
+const geometrySource = read('site/apex-one-geometry.js');
+assert.ok(html.indexOf('src="apex-one-geometry.js"') < html.indexOf('src="showroom.js"'), 'Procedural geometry engine must load before the showroom');
+assert.ok(geometrySource.includes('window.APEX_ONE_GEOMETRY'), 'APEX ONE must expose its procedural geometry factory');
+for (const part of ['body-shell', 'glasshouse', 'headlamp-assembly', 'wheel-assembly', 'front-splitter', 'rear-diffuser', 'dashboard', 'seat-back', 'panoramic-roof-glass']) {
+  assert.ok(geometrySource.includes(part), `Procedural APEX ONE geometry is missing component: ${part}`);
+}
+assert.ok(geometrySource.includes('new THREE.TorusGeometry'), 'Wheel arches and detailed wheel geometry must be generated procedurally');
+assert.ok(geometrySource.includes('setConfiguration'), 'The procedural model must react to configurator changes');
 
 console.log('site contract tests: PASS');
