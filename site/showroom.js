@@ -246,7 +246,7 @@
       light.color.set(color);
       animate(light, { intensity });
     });
-    if (car.userData.paint?.color) car.userData.paint.color.set(configuredPaint || (profile.accent === 0xc9f34a ? 0xd8dde0 : profile.accent));
+    if (car.userData.paint?.color) car.userData.paint.color.set(configuredPaint || 0xd8dde0);
     if (car.userData.light?.color) car.userData.light.color.set(profile.accent);
     if (car.userData.light?.emissive) car.userData.light.emissive.set(profile.accent);
     if (car.userData.light && 'emissiveIntensity' in car.userData.light) {
