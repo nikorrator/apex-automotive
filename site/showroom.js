@@ -101,79 +101,14 @@
   };
 
   const createCar = (THREE) => {
-    const group = new THREE.Group();
-    const paint = new THREE.MeshPhysicalMaterial({ color: 0xd8dde0, metalness: 0.72, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12 });
-    const glass = new THREE.MeshPhysicalMaterial({ color: 0x142628, metalness: 0.05, roughness: 0.12, transmission: 0.18, transparent: true, opacity: 0.94 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x081010, metalness: 0.55, roughness: 0.28 });
-    const tire = new THREE.MeshStandardMaterial({ color: 0x050909, metalness: 0.05, roughness: 0.92 });
-    const rim = new THREE.MeshStandardMaterial({ color: 0xc1cec7, metalness: 0.88, roughness: 0.2 });
-    const interior = new THREE.MeshStandardMaterial({ color: 0x172321, metalness: 0.18, roughness: 0.5 });
-    const caliper = new THREE.MeshStandardMaterial({ color: 0xc9f34a, metalness: 0.35, roughness: 0.45 });
-    const light = new THREE.MeshStandardMaterial({ color: 0xc9f34a, emissive: 0xc9f34a, emissiveIntensity: 3.8 });
-
-    const body = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.7, 1.75), paint);
-    body.position.y = 1.1;
-    body.scale.set(1, 1, 1);
-    group.add(body);
-
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.23, 1.68), paint);
-    hood.position.set(1.75, 1.46, 0);
-    hood.rotation.z = -0.03;
-    group.add(hood);
-
-    const cabin = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.22, 2.25, 6, 1, false, Math.PI / 6), glass);
-    cabin.rotation.z = Math.PI / 2;
-    cabin.scale.set(1, 0.52, 0.92);
-    cabin.position.set(-0.15, 1.75, 0);
-    group.add(cabin);
-
-    const belt = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.08, 1.78), dark);
-    belt.position.set(-0.08, 1.43, 0);
-    group.add(belt);
-
-    const interiorDeck = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 1.25), interior);
-    interiorDeck.position.set(-0.25, 1.43, 0);
-    group.add(interiorDeck);
-    const interiorConsole = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.42), interior);
-    interiorConsole.position.set(0.28, 1.58, 0);
-    group.add(interiorConsole);
-
-    const splitter = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.08, 1.9), dark);
-    splitter.position.set(0, 0.72, 0);
-    group.add(splitter);
-
-    const axlePositions = [-1.62, 1.58];
-    axlePositions.forEach((x) => {
-      [-1, 1].forEach((side) => {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.34, 24), tire);
-        wheel.rotation.x = Math.PI / 2;
-        wheel.position.set(x, 0.75, side * 0.92);
-        group.add(wheel);
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.36, 20), rim);
-        hub.rotation.x = Math.PI / 2;
-        hub.position.copy(wheel.position);
-        group.add(hub);
-        const brakeCaliper = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.3, 0.32), caliper);
-        brakeCaliper.position.set(x + (x > 0 ? 0.34 : -0.34), 0.82, side * 0.92);
-        group.add(brakeCaliper);
-        wheelMeshes.push(hub);
-      });
+    if (!window.APEX_ONE_GEOMETRY?.create) throw new Error('APEX ONE procedural geometry unavailable');
+    const vehicle = window.APEX_ONE_GEOMETRY.create(THREE);
+    wheelMeshes = vehicle.userData.wheels.map((wheel) => wheel.group);
+    headlamps = [];
+    vehicle.traverse((node) => {
+      if (node.name.startsWith('headlamp-assembly-')) headlamps.push(node);
     });
-
-    [-1, 1].forEach((side) => {
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.32), light);
-      lamp.position.set(2.18, 1.28, side * 0.76);
-      lamp.rotation.z = -0.06;
-      group.add(lamp);
-      headlamps.push(lamp);
-    });
-
-    group.userData.paint = paint;
-    group.userData.glass = glass;
-    group.userData.interior = interior;
-    group.userData.caliper = caliper;
-    group.userData.light = light;
-    return group;
+    return vehicle;
   };
 
   const applyConfiguration = (THREE, configuration) => {
@@ -182,6 +117,7 @@
     configuredAccent = configuration.caliperValue || null;
     configuredInterior = configuration.interiorColor || null;
     configuredLighting = configuration.tech?.includes('lighting') !== false;
+    car.userData.setConfiguration?.(configuration);
     if (configuredPaint && car.userData.paint?.color) car.userData.paint.color.set(configuredPaint);
     if (configuredAccent && car.userData.caliper?.color) car.userData.caliper.color.set(configuredAccent);
     if (configuredInterior && car.userData.interior?.color) car.userData.interior.color.set(configuredInterior);
