@@ -267,7 +267,7 @@
     box('instrument-display',[0.38,0.025,0.42],materials.screen,[0.82,1.705,0]);
     box('center-display-bezel',[0.39,0.055,0.32],materials.darkMetal,[0.08,1.58,0]);
     box('center-display',[0.32,0.04,0.25],materials.screen,[0.08,1.612,0]);
-    tube('dashboard-ambient-line',[[-0.02,1.64,-0.52],[0.35,1.65,-0.55],[0.72,1.64,-0.52]],0.008,materials.accent);
+    tube('dashboard-ambient-line',[[0.18,1.64,-0.52],[0.72,1.65,-0.55],[1.26,1.64,-0.52]],0.008,materials.accent);
     box('center-console',[1.0,0.18,0.34],materials.leather,[-0.12,1.34,0],[0,0,0.04],0.04);
     for (let i = 0; i < 4; i += 1) {
       box('console-control-' + i,[0.045,0.018,0.045],materials.alloy,[-0.42+i*0.17,1.445,0.02]);
@@ -278,7 +278,7 @@
       box('seat-back-'+side,[0.18,0.62,0.47],materials.leather,[seatX-0.18,1.49,seatZ],[0,0,-0.18],0.07);
       box('seat-headrest-'+side,[0.16,0.2,0.31],materials.interior,[seatX-0.22,1.84,seatZ],[0,0,-0.18],0.05);
       box('seat-center-insert-'+side,[0.025,0.4,0.25],materials.interior,[seatX-0.07,1.48,seatZ],[0,0,-0.18]);
-      tube('seat-back-stitch-'+side,[[seatX-0.69,1.31,seatZ-side*0.14],[seatX-0.69,1.48,seatZ-side*0.14],[seatX-0.69,1.67,seatZ-side*0.12]],0.006,materials.alloy);
+      tube('seat-back-stitch-'+side,[[seatX-0.09,1.31,seatZ-side*0.14],[seatX-0.09,1.48,seatZ-side*0.14],[seatX-0.09,1.67,seatZ-side*0.12]],0.006,materials.alloy);
       tube('seat-bolster-'+side,[[seatX-0.25,1.24,seatZ+side*0.2],[seatX-0.34,1.48,seatZ+side*0.2],[seatX-0.3,1.73,seatZ+side*0.16]],0.012,materials.accent);
       box('door-card-'+side,[0.82,0.13,0.07],materials.interior,[-0.25,1.27,side*0.59],[0,0,-0.04],0.025);
       box('door-armrest-'+side,[0.48,0.045,0.085],materials.leather,[-0.22,1.34,side*0.62],[0,0,-0.04],0.018);
