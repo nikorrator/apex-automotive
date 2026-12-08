@@ -227,6 +227,7 @@
       const head = new THREE.Group(); head.position.set(2.28,1.18,side*0.57); register('headlamp-assembly-'+side,head);
       const lens = new THREE.Mesh(new THREE.BoxGeometry(0.25,0.09,0.34),materials.blackGlass); lens.rotation.z=-0.08; head.add(lens);
       const blade = new THREE.Mesh(new THREE.BoxGeometry(0.27,0.018,0.3),materials.led); blade.position.y=0.025; blade.rotation.z=-0.08; head.add(blade);
+      const lowerBlade = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.012,0.22),materials.led); lowerBlade.position.set(0.025,-0.025,0); lowerBlade.rotation.z=-0.08; head.add(lowerBlade);
       for(let i=0;i<3;i+=1){const led=new THREE.Mesh(new THREE.BoxGeometry(0.018,0.024,0.07),materials.led);led.position.set(0.02,0.02,-0.1+i*0.1);head.add(led);}
       box('front-canard-'+side,[0.32,0.045,0.16],materials.carbon,[2.18,0.68,side*0.83],[0,0,side*0.18]);
       tube('hood-crease-'+side,[[0.72,1.37,side*0.18],[1.25,1.38,side*0.34],[1.85,1.28,side*0.52],[2.25,1.12,side*0.56]],0.014,materials.alloy);
@@ -237,6 +238,9 @@
     box('rear-lightbar', [0.045,0.055,1.34], materials.redLed, [-2.39,1.18,0]);
     [-1,1].forEach((side)=>{
       box('rear-lamp-end-'+side,[0.06,0.1,0.2],materials.redLed,[-2.34,1.17,side*0.64]);
+      for (let i = 0; i < 3; i += 1) {
+        box('rear-led-segment-' + side + '-' + i,[0.025,0.035,0.055],materials.redLed,[-2.405,1.18,side*(0.24+i*0.13)]);
+      }
       box('diffuser-fin-'+side,[0.42,0.2,0.035],materials.darkMetal,[-2.26,0.56,side*0.52],[0,0,0.08]);
       const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.09,0.14,24),materials.alloy);
       exhaust.rotation.z=Math.PI/2; exhaust.position.set(-2.39,0.72,side*0.56); register('rear-aero-outlet-'+side,exhaust);
